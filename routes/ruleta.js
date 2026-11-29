@@ -24,9 +24,8 @@ const DEFAULTS = {
     { id: 'd10',   tipo: 'premio', rueda: '10%',          titulo: '10% de descuento',        detalle: 'en tu compra de hoy en el stand o en tu próximo pedido.', peso: 25, color: 'borgona' },
     { id: 'nada1', tipo: 'nada',   rueda: 'Sigue participando', titulo: 'Sigue participando', detalle: '¡Gracias por jugar! Esta vez no hubo premio.',            peso: 15, color: 'rosa' },
     { id: 'd15',   tipo: 'premio', rueda: '15%',          titulo: '15% de descuento',        detalle: 'en tu compra de hoy en el stand o en tu próximo pedido.', peso: 8,  color: 'verde' },
-    { id: 'envio', tipo: 'premio', rueda: 'Envío gratis', titulo: 'Envío gratis',            detalle: 'en tu próximo pedido dentro de Santiago.',                 peso: 15, color: 'crema' },
-    { id: 'mini',  tipo: 'premio', rueda: 'Vela mini',    titulo: 'Una vela mini de regalo', detalle: 'con tu próxima compra.',                                  peso: 2,  color: 'borgona' },
     { id: 'nada2', tipo: 'nada',   rueda: 'Sigue participando', titulo: 'Sigue participando', detalle: '¡Gracias por jugar! Esta vez no hubo premio.',            peso: 15, color: 'pistacho' },
+    { id: 'mini',  tipo: 'premio', rueda: 'Vela mini',    titulo: 'Una vela mini de regalo', detalle: 'con tu próxima compra.',                                  peso: 2,  color: 'borgona' },
     { id: 'd5',    tipo: 'premio', rueda: '5%',           titulo: '5% de descuento',         detalle: 'en tu compra de hoy en el stand o en tu próximo pedido.', peso: 20, color: 'rosa' },
   ],
 };
