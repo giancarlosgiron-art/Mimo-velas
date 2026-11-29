@@ -107,7 +107,7 @@
       <p class="tag" id="r-tag">Ganaste</p>
       <h2 id="r-titulo"></h2>
       <p class="det" id="r-detalle"></p>
-      <div class="code"><small>Tu código</small><strong id="r-codigo"></strong></div>
+      <div class="code" id="r-code"><small>Tu código</small><strong id="r-codigo"></strong></div>
       <p class="note" id="r-nota"></p>
     </div>
     <h2 class="ig-title">Síguenos para enterarte primero</h2>
@@ -138,11 +138,21 @@
     premios.forEach((p, i) => {
       const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
       const [x0, y0] = punto(a0, R), [x1, y1] = punto(a1, R);
-      const largo = p.rueda.length > 5;
-      const [tx, ty] = punto(mid, R * (largo ? 0.68 : 0.6));
+      // Textos largos ("Sigue participando") van en dos líneas y más chicos
+      const t = p.rueda.trim();
+      let lineas = [t];
+      if (t.length > 12 && t.includes(' ')) {
+        const sp = [...t].map((c, k) => c === ' ' ? k : -1).filter((k) => k > 0);
+        const k = sp.reduce((a, b) => Math.abs(b - t.length / 2) < Math.abs(a - t.length / 2) ? b : a);
+        lineas = [t.slice(0, k), t.slice(k + 1)];
+      }
+      const largo = Math.max(...lineas.map((l) => l.length));
+      const fs = largo > 9 ? 12.5 : largo > 5 ? 15 : 28;
+      const [tx, ty] = punto(mid, R * (largo > 5 ? 0.68 : 0.6));
       const giro = mid < 180 ? mid - 90 : mid + 90;
       s += `<path d="M${R},${R} L${x0},${y0} A${R},${R} 0 0 1 ${x1},${y1} Z" fill="${p.fondo}"/>`;
-      s += `<text x="${tx}" y="${ty}" fill="${p.texto}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${giro} ${tx} ${ty})" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:${largo ? 15 : 28}px">${esc(p.rueda)}</text>`;
+      const tsp = lineas.map((l, k) => `<tspan x="${tx}" dy="${k === 0 ? (lineas.length > 1 ? -fs * 0.55 : 0) : fs * 1.1}">${esc(l)}</tspan>`).join('');
+      s += `<text x="${tx}" y="${ty}" fill="${p.texto}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${giro} ${tx} ${ty})" style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:${fs}px">${tsp}</text>`;
     });
     premios.forEach((_, i) => { const [x, y] = punto(i * seg, R); s += `<line x1="${R}" y1="${R}" x2="${x}" y2="${y}" stroke="#F0EEE9" stroke-width="2" opacity=".6"/>`; });
     $('wheel').innerHTML = s + '</svg>';
@@ -172,11 +182,15 @@
   function mostrar(r, yaJugo) {
     $('form').classList.add('hidden');
     $('extra').classList.add('hidden');
-    $('r-tag').textContent = yaJugo ? 'Ya participaste · tu premio' : 'Ganaste';
+    const nada = r.premio.tipo === 'nada' || !r.codigo;
+    $('r-tag').textContent = yaJugo ? (nada ? 'Ya participaste' : 'Ya participaste · tu premio') : (nada ? 'Resultado' : 'Ganaste');
     $('r-titulo').textContent = r.premio.titulo;
     $('r-detalle').textContent = r.premio.detalle;
-    $('r-codigo').textContent = r.codigo;
-    $('r-nota').textContent = `Muéstrale esta pantalla a quien atiende el stand, o menciona tu código en tu próximo pedido. Válido hasta el ${cfg.vence}.`;
+    $('r-code').classList.toggle('hidden', nada);
+    $('r-codigo').textContent = r.codigo || '';
+    $('r-nota').textContent = nada
+      ? 'Síguenos en Instagram: ahí publicamos sorteos y novedades.'
+      : `Muéstrale esta pantalla a quien atiende el stand, o menciona tu código en tu próximo pedido. Válido hasta el ${cfg.vence}.`;
     $('resultado').classList.remove('hidden');
     setTimeout(() => $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }
@@ -197,7 +211,7 @@
   async function terminar(r) {
     await girarA(r.secuencia[r.secuencia.length - 1]);
     try { localStorage.setItem(KEY, JSON.stringify({ codigo: r.codigo, premio: r.premio })); } catch (e) {}
-    confeti();
+    if (r.premio.tipo !== 'nada') confeti();
     mostrar(r, false);
   }
 
@@ -234,7 +248,7 @@
     $('ig').href = `https://www.instagram.com/${c.instagram}/`;
     $('ig-label').textContent = `Seguir a @${c.instagram}`;
     // Si ya giró en este celular, muestra su premio de inmediato
-    try { const g = JSON.parse(localStorage.getItem(KEY) || 'null'); if (g && g.codigo) mostrar(g, true); } catch (e) {}
+    try { const g = JSON.parse(localStorage.getItem(KEY) || 'null'); if (g && g.premio) mostrar(g, true); } catch (e) {}
   });
 })();
 </script>

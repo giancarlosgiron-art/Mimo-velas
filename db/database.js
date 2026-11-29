@@ -192,6 +192,7 @@ async function initSchema() {
       giro_extra BOOLEAN DEFAULT false, canjeado_at TIMESTAMP,
       customer_id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    ALTER TABLE ruleta_participantes ADD COLUMN IF NOT EXISTS sin_premio BOOLEAN DEFAULT false;
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas
