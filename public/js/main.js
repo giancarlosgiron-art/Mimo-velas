@@ -27,6 +27,7 @@ const PAGE_TITLES = {
   taller: 'Taller',
   recetas: 'Recetas',
   site: 'Mi página',
+  ruleta: 'Ruleta del bazar',
 };
 
 const HEADER_ACTIONS = {
@@ -40,6 +41,7 @@ const HEADER_ACTIONS = {
   taller:    { text: '+ Insumo', action: 'openSupplyModal' },
   recetas:   { text: '+ Nueva', action: 'recetasNew' },
   site:      { text: 'Ver página ↗', action: 'openCatalogSite' },
+  ruleta:    { text: 'Abrir ruleta ↗', action: 'openRuletaPublica' },
 };
 
 // ── Init ──────────────────────────────────────────
@@ -162,6 +164,7 @@ async function navigate(page) {
     case 'taller':    await loadTaller(); break;
     case 'recetas':   await loadRecetas(); break;
     case 'site':      await loadSite(); break;
+    case 'ruleta':    await loadRuleta(); break;
   }
 }
 

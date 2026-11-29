@@ -185,6 +185,13 @@ async function initSchema() {
       description TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'Otros',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    -- Ruleta del bazar (/ruleta): un giro por correo; el premio se sortea en el servidor
+    CREATE TABLE IF NOT EXISTS ruleta_participantes (
+      id SERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, nombre TEXT,
+      premio_id TEXT NOT NULL, premio TEXT NOT NULL, codigo TEXT NOT NULL UNIQUE,
+      giro_extra BOOLEAN DEFAULT false, canjeado_at TIMESTAMP,
+      customer_id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas

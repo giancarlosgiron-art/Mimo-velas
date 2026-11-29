@@ -37,6 +37,7 @@ app.use('/api/web-orders', require('./routes/web-orders'));
 app.use('/api/taller',    require('./routes/taller'));
 app.use('/api/recetas',   require('./routes/recetas'));
 app.use('/api/mimito',    require('./routes/mimito'));
+app.use('/api/ruleta',    require('./routes/ruleta'));
 
 // SPA fallback
 app.get('*', (req, res) => {
