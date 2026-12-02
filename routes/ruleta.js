@@ -169,6 +169,9 @@ router.get('/', authMiddleware, async (req, res) => {
   try {
     const cfg = await getConfig();
     const { rows } = await pool.query('SELECT * FROM ruleta_participantes ORDER BY created_at DESC');
+    // Si una casilla se renombró en el panel, quienes ya jugaron se muestran con el nombre nuevo
+    const porId = Object.fromEntries(cfg.premios.map(p => [p.id, p.titulo]));
+    for (const r of rows) if (porId[r.premio_id]) r.premio = porId[r.premio_id];
     // Resumen por título, para que dos "Sigue participando" cuenten juntos
     const titulos = [...new Set(cfg.premios.filter(p => p.tipo !== 'otra').map(p => p.titulo))];
     res.json({ participantes: rows, resumen: titulos.map(t => ({ titulo: t, n: rows.filter(r => r.premio === t).length })) });

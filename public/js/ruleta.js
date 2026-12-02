@@ -149,13 +149,13 @@ function renderRuletaPremios() {
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
               <div><label class="form-label">Tipo</label>${sel('tipo', RUL_TIPOS, p.tipo, i)}</div>
-              <div><label class="form-label">Texto en la rueda</label><input class="form-control" maxlength="22" value="${escRul(p.rueda)}" oninput="ruletaSet(${i},'rueda',this.value,true)" onchange="renderRuletaPremios()"></div>
+              <div><label class="form-label">✏️ Nombre en la rueda</label><input class="form-control" maxlength="22" value="${escRul(p.rueda)}" oninput="ruletaSet(${i},'rueda',this.value,true)" onchange="renderRuletaPremios()"></div>
               <div><label class="form-label">Probabilidad (peso)</label><input class="form-control" type="number" min="0" max="1000" value="${escRul(p.peso)}" oninput="ruletaSet(${i},'peso',this.value,true)" onchange="renderRuletaPremios()"></div>
               <div><label class="form-label">Color</label>${sel('color', RUL_COLORES, p.color, i)}</div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px">
-              <div><label class="form-label">Título al salir</label><input class="form-control" maxlength="60" value="${escRul(p.titulo)}" oninput="ruletaSet(${i},'titulo',this.value,true)"></div>
-              <div><label class="form-label">Detalle</label><input class="form-control" maxlength="160" value="${escRul(p.detalle)}" oninput="ruletaSet(${i},'detalle',this.value,true)"></div>
+              <div><label class="form-label">✏️ Nombre al salir (lo que ve la persona)</label><input class="form-control" maxlength="60" value="${escRul(p.titulo)}" oninput="ruletaSet(${i},'titulo',this.value,true)"></div>
+              <div><label class="form-label">Mensaje debajo</label><input class="form-control" maxlength="160" value="${escRul(p.detalle)}" oninput="ruletaSet(${i},'detalle',this.value,true)"></div>
             </div>
           </div>`).join('')}
 
