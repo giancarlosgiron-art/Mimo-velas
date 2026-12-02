@@ -96,6 +96,7 @@ async function initSchema() {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMP;
     ALTER TABLE sales ADD COLUMN IF NOT EXISTS order_id INTEGER;
+    ALTER TABLE sales ADD COLUMN IF NOT EXISTS event TEXT;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS main_label TEXT;
     -- Mostrar u ocultar la vela en la página (Inventario → interruptor), sin importar el stock
     ALTER TABLE products ADD COLUMN IF NOT EXISTS visible INTEGER DEFAULT 1;

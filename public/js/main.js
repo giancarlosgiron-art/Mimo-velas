@@ -28,6 +28,7 @@ const PAGE_TITLES = {
   recetas: 'Recetas',
   site: 'Mi página',
   ruleta: 'Ruleta del bazar',
+  bazar: 'Bazar',
 };
 
 const HEADER_ACTIONS = {
@@ -42,6 +43,7 @@ const HEADER_ACTIONS = {
   recetas:   { text: '+ Nueva', action: 'recetasNew' },
   site:      { text: 'Ver página ↗', action: 'openCatalogSite' },
   ruleta:    { text: 'Abrir ruleta ↗', action: 'openRuletaPublica' },
+  bazar:     { text: '🧹 Vaciar venta', action: 'bzClear' },
 };
 
 // ── Init ──────────────────────────────────────────
@@ -165,6 +167,7 @@ async function navigate(page) {
     case 'recetas':   await loadRecetas(); break;
     case 'site':      await loadSite(); break;
     case 'ruleta':    await loadRuleta(); break;
+    case 'bazar':     await loadBazar(); break;
   }
 }
 

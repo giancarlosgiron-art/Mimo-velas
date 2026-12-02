@@ -7,12 +7,13 @@ router.use(authMiddleware);
 
 router.get('/', async (req, res) => {
   try {
-    const { from, to, status, limit=50 } = req.query;
+    const { from, to, status, event, limit=50 } = req.query;
     const params=[]; let i=0;
     let q=`SELECT s.*,c.name as customer_name,c.instagram as customer_ig,u.name as seller_name FROM sales s LEFT JOIN customers c ON s.customer_id=c.id LEFT JOIN users u ON s.user_id=u.id WHERE 1=1`;
     if (from) { q+=` AND DATE(s.created_at)>=$${++i}`; params.push(from); }
     if (to)   { q+=` AND DATE(s.created_at)<=$${++i}`; params.push(to); }
     if (status){ q+=` AND s.payment_status=$${++i}`;   params.push(status); }
+    if (event) { q+=` AND s.event=$${++i}`;            params.push(event); }
     q+=` ORDER BY s.created_at DESC LIMIT $${++i}`; params.push(parseInt(limit));
     const { rows: sales } = await pool.query(q, params);
     for (const s of sales) {
@@ -20,6 +21,15 @@ router.get('/', async (req, res) => {
       s.items = items;
     }
     res.json(sales);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Bazares/eventos registrados (módulo Bazar): nombre, ventas y total
+router.get('/events', async (req, res) => {
+  try {
+    const { rows } = await pool.query(`SELECT event, COUNT(*)::int AS sales, COALESCE(SUM(total),0) AS total, MAX(created_at) AS last_at
+      FROM sales WHERE event IS NOT NULL GROUP BY event ORDER BY MAX(created_at) DESC LIMIT 30`);
+    res.json(rows);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -37,13 +47,15 @@ router.post('/', async (req, res) => {
   const client = await pool.connect();
   try {
     const { customer_id, items, discount, payment_method, amount_paid, notes } = req.body;
+    const event = String(req.body.event || '').trim().slice(0, 80) || null;
     if (!items||items.length===0) return res.status(400).json({ error: 'Se requiere al menos un producto' });
     const tracking = await trackStock(client); // a pedido: se puede vender aunque no haya velas hechas
     for (const item of items) {
       if (item.product_id) {
         const { rows } = await client.query('SELECT stock,name FROM products WHERE id=$1',[item.product_id]);
         if (!rows[0]) return res.status(400).json({ error: 'Producto no encontrado' });
-        if (tracking && rows[0].stock<item.quantity) return res.status(400).json({ error: 'Stock insuficiente para: '+rows[0].name });
+        // En un bazar se vende lo que está en la mesa: no se bloquea por el stock del sistema
+        if (tracking && !event && rows[0].stock<item.quantity) return res.status(400).json({ error: 'Stock insuficiente para: '+rows[0].name });
       }
     }
     const subtotal = items.reduce((s,i)=>s+(i.unit_price*i.quantity),0);
@@ -52,8 +64,8 @@ router.post('/', async (req, res) => {
     const balance = Math.max(0,total-paid);
     const status = balance>0?'partial':'paid';
     await client.query('BEGIN');
-    const { rows: sr } = await client.query(`INSERT INTO sales (customer_id,user_id,subtotal,discount,total,payment_method,payment_status,amount_paid,balance,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-      [customer_id||null, req.user.id, subtotal, parseFloat(discount)||0, total, payment_method||'cash', status, paid, balance, notes||'']);
+    const { rows: sr } = await client.query(`INSERT INTO sales (customer_id,user_id,subtotal,discount,total,payment_method,payment_status,amount_paid,balance,notes,event) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      [customer_id||null, req.user.id, subtotal, parseFloat(discount)||0, total, payment_method||'cash', status, paid, balance, notes||'', event]);
     const saleId = sr[0].id;
     for (const item of items) {
       let pname=item.product_name||'Producto libre', cost=item.cost_price||0;

@@ -86,6 +86,7 @@ const API = {
   createSale(data)  { return this.post('/sales', data); },
   addPayment(id, amount) { return this.put(`/sales/${id}/payment`, { amount }); },
   deleteSale(id)     { return this.del(`/sales/${id}`); },
+  saleEvents()       { return this.get('/sales/events'); },
 
   // Customers
   customers(params = {}) {
