@@ -484,7 +484,8 @@ async function bazarGuide() {
       <table>${g.items.map(p => {
         const a = aromaOf(p);
         const fm = (p.formats || []).filter(f => f && f.name && Number(f.price) > 0);
-        return `<tr><td class="nm">${esc(p.name)}<small>${a.blend ? '🌸 ' : ''}${esc(a.text)}</small>
+        const img = p.image ? location.origin + p.image : '';
+        return `<tr><td class="ph">${img ? `<img src="${esc(img)}" alt="">` : '🕯️'}</td><td class="nm">${esc(p.name)}<small>${a.blend ? '🌸 ' : ''}${esc(a.text)}</small>
           ${fm.length ? `<div class="fm">${fm.map(f => `${esc(f.name)}: <b>${clp(f.price)}</b>`).join(' · ')}</div>` : ''}</td>
           <td class="pr">${Number(p.compare_price) > Number(p.sale_price) ? `<s>${clp(p.compare_price)}</s>` : ''}${clp(p.sale_price)}</td></tr>`;
       }).join('')}</table>`).join('');
@@ -513,6 +514,9 @@ async function bazarGuide() {
   h3{font-size:15px;margin:22px 0 6px;color:#62121D;text-transform:uppercase;letter-spacing:.06em}
   table{width:100%;border-collapse:collapse} tr{break-inside:avoid}
   td{padding:9px 4px;border-bottom:1px dashed #e4d6cc;vertical-align:top}
+  .ph{width:64px;padding-right:12px;font-size:28px;text-align:center}
+  .ph img{width:56px;height:56px;object-fit:cover;border-radius:10px;display:block;background:#f6efe8}
+  td{vertical-align:middle}
   .nm{font-size:16px;font-weight:600} .nm small{display:block;font-weight:400;font-size:12.5px;color:#8a6a6e;margin-top:2px}
   .fm{font-size:12.5px;font-weight:400;margin-top:3px}
   .pr{text-align:right;font-size:19px;font-weight:800;white-space:nowrap;color:#62121D} .pr s{font-size:12px;color:#aa9;margin-right:6px;font-weight:400}
