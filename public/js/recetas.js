@@ -451,3 +451,93 @@ async function deleteBlend(id) {
     Rc.blends = await API.blends(); if (Rc.calcBlend === id) Rc.calcBlend = null; renderBlends();
   } catch (err) { toast(err.message, 'error'); }
 }
+
+// ═══ GUÍA PARA EL BAZAR ═══════════════════════════════════════════════
+// Hoja imprimible para quien atiende: precios del catálogo y qué contiene cada aroma creado (sin porcentajes).
+async function bazarGuide() {
+  const win = window.open('', '_blank');
+  if (!win) return toast('Permite las ventanas emergentes para abrir la guía', 'warning');
+  win.document.write('<p style="font-family:sans-serif;padding:40px">Armando la guía…</p>');
+  try {
+    if (!Rc.blends.length && !Rc.products.length) await loadRecetas();
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const clp = (v) => '$' + Math.round(Number(v) || 0).toLocaleString('es-CL');
+    const blendById = Object.fromEntries(Rc.blends.map(b => [String(b.id), b]));
+    const sheetFor = (p) => Rc.sheets.find(s => s.type === 'vela' && String(s.product_id) === String(p.id));
+    const prods = Rc.products
+      .filter(p => p.visible !== 0 && p.status !== 'out_of_stock' && Number(p.sale_price) > 0)
+      .sort((a, b) => (a.category_name || '~').localeCompare(b.category_name || '~') || a.name.localeCompare(b.name));
+    const aromaOf = (p) => {
+      const b = blendById[String(sheetFor(p)?.blend_id || '')];
+      return b ? { text: b.name, blend: true } : p.aroma ? { text: p.aroma } : { text: 'A elección' };
+    };
+    // Precios por categoría
+    const cats = [];
+    for (const p of prods) {
+      const c = p.category_name || 'Otras';
+      let g = cats.find(x => x.name === c);
+      if (!g) cats.push(g = { name: c, icon: p.category_icon || '🕯️', items: [] });
+      g.items.push(p);
+    }
+    const priceRows = cats.map(g => `
+      <h3>${esc(g.icon)} ${esc(g.name)}</h3>
+      <table>${g.items.map(p => {
+        const a = aromaOf(p);
+        const fm = (p.formats || []).filter(f => f && f.name && Number(f.price) > 0);
+        return `<tr><td class="nm">${esc(p.name)}<small>${a.blend ? '🌸 ' : ''}${esc(a.text)}</small>
+          ${fm.length ? `<div class="fm">${fm.map(f => `${esc(f.name)}: <b>${clp(f.price)}</b>`).join(' · ')}</div>` : ''}</td>
+          <td class="pr">${Number(p.compare_price) > Number(p.sale_price) ? `<s>${clp(p.compare_price)}</s>` : ''}${clp(p.sale_price)}</td></tr>`;
+      }).join('')}</table>`).join('');
+    // Aromas creados: ingredientes de mayor a menor, sin porcentaje
+    const blendCards = Rc.blends.map(b => {
+      const parts = [...(b.parts || [])].sort((x, y) => y.pct - x.pct).map(p => esc(p.aroma));
+      const velas = prods.filter(p => String(sheetFor(p)?.blend_id || '') === String(b.id)).map(p => esc(p.name));
+      return `<div class="bl"><div class="bn">🌸 ${esc(b.name)}</div>
+        <div class="bp">${parts.join(' <span>+</span> ') || '—'}</div>
+        ${b.description ? `<p>${esc(b.description)}</p>` : ''}
+        ${velas.length ? `<div class="bv">Lo llevan: ${velas.join(', ')}</div>` : ''}</div>`;
+    }).join('') || '<p>Aún no hay aromas creados.</p>';
+    const singles = (Rc.aromas || []).map(a => esc(a.name)).join(' · ');
+    const hoy = new Date().toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+    win.document.open();
+    win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Guía mimo para el bazar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  *{box-sizing:border-box} body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#3a2326;margin:0;background:#fff}
+  .page{max-width:760px;margin:0 auto;padding:32px 28px}
+  .bar{display:flex;gap:8px;justify-content:center;padding:14px;background:#f6efe8;position:sticky;top:0}
+  .bar button{font:600 14px inherit;padding:10px 18px;border-radius:999px;border:0;background:#62121D;color:#fff;cursor:pointer}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #62121D;padding-bottom:10px;margin-bottom:8px}
+  h1{font-family:Georgia,serif;font-size:30px;margin:0;color:#62121D} h1 em{font-weight:400}
+  header small{color:#8a6a6e;font-size:12px}
+  h3{font-size:15px;margin:22px 0 6px;color:#62121D;text-transform:uppercase;letter-spacing:.06em}
+  table{width:100%;border-collapse:collapse} tr{break-inside:avoid}
+  td{padding:9px 4px;border-bottom:1px dashed #e4d6cc;vertical-align:top}
+  .nm{font-size:16px;font-weight:600} .nm small{display:block;font-weight:400;font-size:12.5px;color:#8a6a6e;margin-top:2px}
+  .fm{font-size:12.5px;font-weight:400;margin-top:3px}
+  .pr{text-align:right;font-size:19px;font-weight:800;white-space:nowrap;color:#62121D} .pr s{font-size:12px;color:#aa9;margin-right:6px;font-weight:400}
+  .note{margin-top:18px;font-size:12px;color:#8a6a6e}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .bl{border:1.5px solid #ead8cc;border-radius:14px;padding:12px 14px;break-inside:avoid;background:#fffaf6}
+  .bn{font-family:Georgia,serif;font-size:18px;font-weight:700;color:#62121D}
+  .bp{font-size:14.5px;margin-top:6px;line-height:1.5} .bp span{color:#c9a27e;font-weight:700}
+  .bl p{font-size:12.5px;color:#6b4c50;margin:6px 0 0} .bv{font-size:12px;color:#8a6a6e;margin-top:6px}
+  .singles{font-size:13.5px;line-height:1.7}
+  .break{break-before:page}
+  @media (max-width:560px){.grid{grid-template-columns:1fr}.page{padding:20px 16px}}
+  @media print{.bar{display:none}.page{padding:0 4px}@page{margin:14mm}}
+</style></head><body>
+<div class="bar"><button onclick="print()">🖨️ Imprimir o guardar PDF</button></div>
+<div class="page">
+  <header><h1>mimo · <em>precios</em></h1><small>Bazar · ${esc(hoy)}</small></header>
+  ${priceRows || '<p>No hay velas con precio.</p>'}
+  <p class="note">Precios en pesos chilenos. 🌸 = aroma creado por mimo (ver la guía de aromas).</p>
+</div>
+<div class="page break">
+  <header><h1>mimo · <em>nuestros aromas</em></h1><small>Qué lleva cada uno</small></header>
+  <div class="grid">${blendCards}</div>
+  ${singles ? `<h3>Aromas individuales</h3><div class="singles">${singles}</div>` : ''}
+</div></body></html>`);
+    win.document.close();
+  } catch (err) { win.close(); toast('No se pudo armar la guía: ' + err.message, 'error'); }
+}
