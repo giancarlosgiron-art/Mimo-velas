@@ -194,6 +194,9 @@ async function initSchema() {
       customer_id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     ALTER TABLE ruleta_participantes ADD COLUMN IF NOT EXISTS sin_premio BOOLEAN DEFAULT false;
+    ALTER TABLE ruleta_participantes ADD COLUMN IF NOT EXISTS canje_ref TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount REAL DEFAULT 0;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_code TEXT;
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db/database');
+const ruleta = require('./ruleta');
 
 // Pedidos que llegan desde el catálogo al tocar "Pedir por WhatsApp".
 // Quedan en el panel (Pedidos) como "Pedido web", con su número, para cruzarlos con el WhatsApp.
@@ -47,24 +48,36 @@ router.post('/', async (req, res) => {
       lines.push({ product_id: product ? product.id : null, name, qty, price, notes });
     }
 
-    const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
-    const description = lines.map(l => `${l.qty} × ${l.name} (${l.notes})`).join('\n');
+    const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+    // Código de la ruleta: se revisa aquí (no se confía en el navegador) y se marca como usado
+    let promo = null, codigoError = null;
+    if (req.body.codigo) {
+      const chk = await ruleta.checkCode(req.body.codigo);
+      if (!chk.ok) codigoError = chk.error;
+      else if (await ruleta.claimCode(chk.codigo, 'Pedido web')) promo = chk;
+      else codigoError = 'Este código ya se usó.';
+    }
+    const discount = promo?.pct ? Math.round(subtotal * promo.pct / 100) : 0;
+    const total = subtotal - discount;
+    const promoLine = promo ? `🎡 Ruleta ${promo.codigo}: ${promo.titulo}${discount ? ` (−$${discount.toLocaleString('es-CL')})` : ''}` : '';
+    const description = lines.map(l => `${l.qty} × ${l.name} (${l.notes})`).concat(promoLine ? [promoLine] : []).join('\n');
     const contact = clip(req.body.name, 80);
     // WhatsApp del cliente (por si su mensaje no llega) y cómo quiere pagar
     const phone = clip(req.body.phone, 40).replace(/[^\d+ ()-]/g, '');
     const payment = clip(req.body.payment, 60);
     const { rows } = await pool.query(
-      `INSERT INTO orders (type, status, subtotal, total, deposit, description, notes, contact_name, source, contact_phone, payment_method)
-       VALUES ('web','pending',$1,$1,0,$2,$3,$4,'catalogo',$5,$6) RETURNING id`,
-      [total, description, clip(req.body.note, 500), contact || null, phone || null, payment || null]);
+      `INSERT INTO orders (type, status, subtotal, total, deposit, description, notes, contact_name, source, contact_phone, payment_method, discount, promo_code)
+       VALUES ('web','pending',$1,$7,0,$2,$3,$4,'catalogo',$5,$6,$8,$9) RETURNING id`,
+      [subtotal, description, clip(req.body.note, 500), contact || null, phone || null, payment || null, total, discount, promo?.codigo || null]);
     const orderId = rows[0].id;
+    if (promo) await pool.query('UPDATE ruleta_participantes SET canje_ref=$2 WHERE codigo=$1', [promo.codigo, `Pedido web #${orderId}`]);
     for (const l of lines) {
       await pool.query('INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES ($1,$2,$3,$4,$5,$6)',
         [orderId, l.product_id, l.name, l.qty, l.price, l.notes]);
     }
     await pool.query('INSERT INTO notifications (type,title,message,link) VALUES ($1,$2,$3,$4)',
       ['info', `🛍️ Pedido web #${orderId}`, `${contact || 'Cliente del catálogo'} · ${lines.length} ${lines.length === 1 ? 'vela' : 'velas'}`, '/orders']);
-    res.status(201).json({ id: orderId, total });
+    res.status(201).json({ id: orderId, subtotal, discount, total, promo: promo ? { codigo: promo.codigo, titulo: promo.titulo, pct: promo.pct } : null, codigo_error: codigoError });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

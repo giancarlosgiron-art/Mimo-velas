@@ -149,6 +149,65 @@ router.post('/girar', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ── Códigos en el catálogo ─────────────────────────────────────────
+// El cliente escribe su código en "Tu pedido". Un premio "N%" descuenta ese % del pedido;
+// otro premio (ej. vela mini de regalo) queda anotado en el pedido. Cada código sirve una sola vez.
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** "31 de diciembre" → fin de ese día (hora de Chile aprox.). null si no se entiende. */
+function venceFecha(txt_) {
+  const m = String(txt_ || '').toLowerCase().match(/(\d{1,2})\s*(?:de\s*)?([a-záéíóú]+)(?:\s*(?:de|del)?\s*(\d{4}))?/);
+  if (!m) return null;
+  const mes = MESES.indexOf(m[2].normalize('NFD').replace(/[̀-ͯ]/g, '').replace('setiembre', 'septiembre'));
+  if (mes < 0) return null;
+  const year = m[3] ? Number(m[3]) : new Date().getFullYear();
+  return new Date(Date.UTC(year, mes, Number(m[1]), 23 + 4, 59)); // 23:59 en Chile (UTC-3/-4)
+}
+const normCode = (c) => String(c || '').toUpperCase().replace(/\s+/g, '').replace(/^MIMO(?!-)/, 'MIMO-').slice(0, 20);
+
+/** Revisa un código. { ok, codigo, titulo, pct, error } */
+async function checkCode(raw, db = pool) {
+  const code = normCode(raw);
+  if (!/^MIMO-[A-Z0-9]{5}$/.test(code)) return { ok: false, error: 'Ese código no es válido. Revisa que esté bien escrito (ej. MIMO-AB3CD).' };
+  const { rows } = await db.query('SELECT * FROM ruleta_participantes WHERE codigo=$1', [code]);
+  const r = rows[0];
+  if (!r || r.sin_premio) return { ok: false, error: 'No encontramos ese código. Revisa que esté bien escrito.' };
+  if (r.canjeado_at) return { ok: false, error: 'Este código ya se usó.' };
+  const cfg = await getConfig();
+  const vence = venceFecha(cfg.vence);
+  if (vence && Date.now() > vence.getTime()) return { ok: false, error: `Este código venció el ${cfg.vence}.` };
+  const p = cfg.premios.find(x => x.id === r.premio_id);
+  const titulo = p ? p.titulo : r.premio;
+  const m = String(titulo).match(/(\d{1,2})\s*%/);
+  const pct = m ? Math.min(90, Number(m[1])) : 0;
+  return { ok: true, codigo: code, titulo, pct, detalle: p?.detalle || '' };
+}
+
+/** Marca el código como usado (solo si nadie lo usó antes). Devuelve true si lo logró. */
+async function claimCode(code, ref, db = pool) {
+  const { rowCount } = await db.query(
+    'UPDATE ruleta_participantes SET canjeado_at=CURRENT_TIMESTAMP, canje_ref=$2 WHERE codigo=$1 AND canjeado_at IS NULL AND NOT sin_premio',
+    [normCode(code), ref]);
+  return rowCount > 0;
+}
+
+// Límite contra quien pruebe códigos al azar: 20 intentos por hora por IP
+const tries = new Map();
+function tooManyTries(ip) {
+  const now = Date.now();
+  const list = (tries.get(ip) || []).filter(t => now - t < 3600_000);
+  list.push(now);
+  tries.set(ip, list);
+  return list.length > 20;
+}
+
+// Público: el catálogo revisa el código antes de aplicarlo
+router.post('/validar', async (req, res) => {
+  try {
+    if (tooManyTries(req.ip || 'x')) return res.status(429).json({ ok: false, error: 'Demasiados intentos. Prueba en un rato.' });
+    res.json(await checkCode(req.body?.codigo));
+  } catch (err) { res.status(500).json({ ok: false, error: err.message }); }
+});
+
 // Panel: premios completos (con probabilidades) para el editor
 router.get('/premios', authMiddleware, async (req, res) => {
   try { res.json({ ...(await getConfig()), colores: COLORES }); }
@@ -196,7 +255,7 @@ router.get('/csv', authMiddleware, async (req, res) => {
 router.put('/:id/canjear', authMiddleware, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      'UPDATE ruleta_participantes SET canjeado_at = CASE WHEN $2 THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=$1 AND NOT sin_premio RETURNING *',
+      'UPDATE ruleta_participantes SET canjeado_at = CASE WHEN $2 THEN CURRENT_TIMESTAMP ELSE NULL END, canje_ref = CASE WHEN $2 THEN canje_ref ELSE NULL END WHERE id=$1 AND NOT sin_premio RETURNING *',
       [req.params.id, !!req.body.canjeado]);
     if (!rows[0]) return res.status(404).json({ error: 'No encontrado' });
     res.json(rows[0]);
@@ -204,3 +263,6 @@ router.put('/:id/canjear', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.checkCode = checkCode;
+module.exports.claimCode = claimCode;
+module.exports.normCode = normCode;

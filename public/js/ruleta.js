@@ -94,7 +94,7 @@ function renderRuletaTabla() {
           <td>${escRul(r.premio)}${r.giro_extra ? ' <small title="Le salió Gira otra vez primero">🔁</small>' : ''}</td>
           <td style="font-size:0.78rem;white-space:nowrap">${fmtDate(r.created_at)}</td>
           <td style="text-align:right;white-space:nowrap">${r.sin_premio ? '' : r.canjeado_at
-            ? `<span class="badge badge-success">Canjeado</span> <button class="btn btn-sm btn-ghost" onclick="ruletaCanjear(${r.id}, false)" title="Deshacer">↩︎</button>`
+            ? `<span class="badge badge-success">Canjeado</span>${r.canje_ref ? ` <small class="text-muted">${escRul(r.canje_ref)}</small>` : ''} <button class="btn btn-sm btn-ghost" onclick="ruletaCanjear(${r.id}, false)" title="Deshacer">↩︎</button>`
             : `<button class="btn btn-sm btn-primary" onclick="ruletaCanjear(${r.id}, true)">Canjear</button>`}</td>
         </tr>`).join('')}
       </tbody>
