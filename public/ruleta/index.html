@@ -47,6 +47,8 @@
   .btn:disabled { opacity: .55; cursor: default; }
   .btn-primary { background: var(--borgona); color: var(--crema); }
   .btn-ig { display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(45deg,#f9ce34,#ee2a7b 45%,#6228d7); color: #fff; }
+  .btn-ig-top { display: inline-flex; width: auto; margin-top: 16px; padding: 11px 20px; font-size: 14px; box-shadow: 0 6px 18px rgba(238,42,123,.25); }
+  .btn-cat { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--verde); color: var(--crema); }
   .err { margin-top: 10px; font-size: 13px; color: #a3172b; font-weight: 700; min-height: 1em; }
   .hidden { display: none !important; }
 
@@ -76,6 +78,10 @@
   <p class="tag">Especial bazar</p>
   <h1>Gira la ruleta<br>y llévate un mimo</h1>
   <p class="sub">Deja tu correo y gira. Un giro por persona.</p>
+  <a class="btn btn-ig btn-ig-top" id="ig" target="_blank" rel="noopener noreferrer">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+    <span id="ig-label">Síguenos en Instagram</span>
+  </a>
 
   <div class="wheel-wrap">
     <svg class="pointer" width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 40 L2 8 A16 16 0 1 1 32 8 Z" fill="#2B1D1F"/><circle cx="17" cy="15" r="6" fill="#F0EEE9"/></svg>
@@ -110,10 +116,11 @@
       <div class="code" id="r-code"><small>Tu código</small><strong id="r-codigo"></strong></div>
       <p class="note" id="r-nota"></p>
     </div>
-    <h2 class="ig-title">Síguenos para enterarte primero</h2>
-    <a class="btn btn-ig" id="ig" target="_blank" rel="noopener noreferrer">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
-      <span id="ig-label">Ir a Instagram</span>
+    <h2 class="ig-title" id="cat-titulo">¿No alcanzaste a comprar hoy?</h2>
+    <p class="sub" id="cat-sub">Usa tu código en el catálogo: lo pones en el carrito antes de enviar tu pedido.</p>
+    <a class="btn btn-cat" id="cat" target="_blank" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span id="cat-label">Ir al catálogo</span>
     </a>
   </section>
 
@@ -190,7 +197,12 @@
     $('r-codigo').textContent = r.codigo || '';
     $('r-nota').textContent = nada
       ? 'Síguenos en Instagram: ahí publicamos sorteos y novedades.'
-      : `Muéstrale esta pantalla a quien atiende el stand, o menciona tu código en tu próximo pedido. Válido hasta el ${cfg.vence}.`;
+      : `Muéstrale esta pantalla a quien atiende el stand, o úsalo en el catálogo. Válido hasta el ${cfg.vence}.`;
+    $('cat-titulo').textContent = nada ? 'Mira todas nuestras velas' : '¿No alcanzaste a comprar hoy?';
+    $('cat-sub').textContent = nada
+      ? 'Elige el diseño que te guste y el aroma que prefieras.'
+      : `Usa tu código ${r.codigo} en el catálogo: lo pones en el carrito antes de enviar tu pedido.`;
+    $('cat-label').textContent = nada ? 'Ver el catálogo' : 'Usar mi código en el catálogo';
     $('resultado').classList.remove('hidden');
     setTimeout(() => $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }
@@ -246,7 +258,8 @@
   fetch('/api/ruleta/config').then((r) => r.json()).then((c) => {
     cfg = c; premios = c.premios; dibujar();
     $('ig').href = `https://www.instagram.com/${c.instagram}/`;
-    $('ig-label').textContent = `Seguir a @${c.instagram}`;
+    $('ig-label').textContent = `Síguenos en Instagram @${c.instagram}`;
+    $('cat').href = c.catalogo || 'https://mimo-catalog-production.up.railway.app';
     // Si ya giró en este celular, muestra su premio de inmediato
     try { const g = JSON.parse(localStorage.getItem(KEY) || 'null'); if (g && g.premio) mostrar(g, true); } catch (e) {}
   });

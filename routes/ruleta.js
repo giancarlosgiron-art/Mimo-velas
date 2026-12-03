@@ -20,6 +20,7 @@ const TIPOS = ['premio', 'otra', 'nada'];
 const DEFAULTS = {
   vence: '31 de diciembre',
   instagram: 'mimo.candle.cl',
+  catalogo: 'https://mimo-catalog-production.up.railway.app',
   premios: [
     { id: 'd10',   tipo: 'premio', rueda: '10%',          titulo: '10% de descuento',        detalle: 'en tu compra de hoy en el stand o en tu próximo pedido.', peso: 25, color: 'borgona' },
     { id: 'nada1', tipo: 'nada',   rueda: 'Sigue participando', titulo: 'Sigue participando', detalle: '¡Gracias por jugar! Esta vez no hubo premio.',            peso: 15, color: 'rosa' },
@@ -31,6 +32,13 @@ const DEFAULTS = {
 };
 
 const txt = (v, max) => String(v ?? '').trim().slice(0, max);
+// Solo enlaces http(s); si falta el https:// se agrega
+const limpiarUrl = (v) => {
+  let u = txt(v, 200);
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href.replace(/\/$/, '') : ''; } catch { return ''; }
+};
 
 // Limpia y valida lo que llega del panel. Devuelve { config } o { error }.
 function sanitize(body) {
@@ -57,6 +65,7 @@ function sanitize(body) {
     config: {
       vence: txt(body.vence, 60) || DEFAULTS.vence,
       instagram: txt(body.instagram, 60).replace(/^@/, '').replace(/[^a-z0-9._]/gi, '') || DEFAULTS.instagram,
+      catalogo: limpiarUrl(body.catalogo) || DEFAULTS.catalogo,
       premios,
     },
   };
@@ -98,7 +107,7 @@ function yaJugo(cfg, row) {
 router.get('/config', async (req, res) => {
   try {
     const cfg = await getConfig();
-    res.json({ vence: cfg.vence, instagram: cfg.instagram, premios: cfg.premios.map(publico) });
+    res.json({ vence: cfg.vence, instagram: cfg.instagram, catalogo: cfg.catalogo, premios: cfg.premios.map(publico) });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

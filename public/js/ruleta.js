@@ -27,7 +27,7 @@ async function loadRuleta() {
       if (!Ruleta.cfg || !Ruleta.dirty) {
         const r = await API.get('/ruleta/premios');
         Ruleta.colores = r.colores;
-        Ruleta.cfg = { vence: r.vence, instagram: r.instagram, premios: r.premios };
+        Ruleta.cfg = { vence: r.vence, instagram: r.instagram, catalogo: r.catalogo, premios: r.premios };
       }
       renderRuletaPremios();
     } else {
@@ -169,6 +169,7 @@ function renderRuletaPremios() {
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
             <div><label class="form-label">Premios válidos hasta el</label><input class="form-control" maxlength="60" value="${escRul(Ruleta.cfg.vence)}" oninput="Ruleta.cfg.vence=this.value;Ruleta.dirty=true"></div>
             <div><label class="form-label">Instagram</label><input class="form-control" maxlength="60" value="@${escRul(Ruleta.cfg.instagram)}" oninput="Ruleta.cfg.instagram=this.value;Ruleta.dirty=true"></div>
+            <div><label class="form-label">Botón del final: enlace al catálogo</label><input class="form-control" maxlength="200" value="${escRul(Ruleta.cfg.catalogo || '')}" oninput="Ruleta.cfg.catalogo=this.value;Ruleta.dirty=true"></div>
           </div>
         </div>
       </div>
@@ -259,7 +260,7 @@ function ruletaAdd(tipo) {
 async function ruletaGuardar() {
   try {
     const r = await API.put('/ruleta/premios', Ruleta.cfg);
-    Ruleta.cfg = { vence: r.vence, instagram: r.instagram, premios: r.premios };
+    Ruleta.cfg = { vence: r.vence, instagram: r.instagram, catalogo: r.catalogo, premios: r.premios };
     Ruleta.dirty = false;
     renderRuletaPremios();
     toast('Premios guardados. La ruleta ya los muestra.');
