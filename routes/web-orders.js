@@ -59,7 +59,7 @@ router.post('/', async (req, res) => {
     }
     const discount = promo?.pct ? Math.round(subtotal * promo.pct / 100) : 0;
     const total = subtotal - discount;
-    const promoLine = promo ? `🎡 Ruleta ${promo.codigo}: ${promo.titulo}${discount ? ` (−$${discount.toLocaleString('es-CL')})` : ''}` : '';
+    const promoLine = promo ? `🎟️ Código ${promo.codigo}: ${promo.titulo}${discount ? ` (−$${discount.toLocaleString('es-CL')})` : ''}` : '';
     const description = lines.map(l => `${l.qty} × ${l.name} (${l.notes})`).concat(promoLine ? [promoLine] : []).join('\n');
     const contact = clip(req.body.name, 80);
     // WhatsApp del cliente (por si su mensaje no llega) y cómo quiere pagar
