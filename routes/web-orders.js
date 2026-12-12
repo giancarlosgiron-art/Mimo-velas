@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db/database');
 const ruleta = require('./ruleta');
+const push = require('./push');
 
 // Pedidos que llegan desde el catálogo al tocar "Pedir por WhatsApp".
 // Quedan en el panel (Pedidos) como "Pedido web", con su número, para cruzarlos con el WhatsApp.
@@ -81,6 +82,13 @@ router.post('/', async (req, res) => {
     }
     await pool.query('INSERT INTO notifications (type,title,message,link) VALUES ($1,$2,$3,$4)',
       ['info', `🛍️ Pedido web #${orderId}`, `${contact || 'Cliente del catálogo'} · ${lines.length} ${lines.length === 1 ? 'vela' : 'velas'}`, '/orders']);
+    // Aviso al celular de quienes atienden (no espera: el cliente no debe quedar esperando)
+    const units = lines.reduce((n, l) => n + l.qty, 0);
+    push.notifyAll({
+      title: `🛍️ Nuevo pedido #${orderId} · $${total.toLocaleString('es-CL')}`,
+      body: `${contact || 'Cliente del catálogo'} · ${units} ${units === 1 ? 'producto' : 'productos'}${payment ? ` · ${payment}` : ''}\n${lines.slice(0, 3).map(l => `${l.qty} × ${l.name}`).join(', ')}${lines.length > 3 ? '…' : ''}`,
+      url: '/?page=orders', tag: `order-${orderId}`,
+    });
     res.status(201).json({ id: orderId, subtotal, discount, total, promo: promo ? { codigo: promo.codigo, titulo: promo.titulo, pct: promo.pct } : null, codigo_error: codigoError });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

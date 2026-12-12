@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mimo-admin-v3';
+const CACHE_NAME = 'mimo-admin-v4';
 
 // App shell assets to cache on install
 const APP_SHELL = [
@@ -38,6 +38,25 @@ self.addEventListener('activate', (event) => {
       )
     ).then(() => self.clients.claim())
   );
+});
+
+// Avisos al celular: pedido nuevo del catálogo
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'mimo', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'Nuevo pedido', {
+    body: d.body || '', tag: d.tag, data: { url: d.url || '/' }, icon: '/icon-192.svg',
+  }));
+});
+
+// Al tocar el aviso: abre (o enfoca) el panel en Pedidos
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) { c.postMessage({ type: 'open', url }); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
 });
 
 // Fetch: network-only for API calls, network-first for everything else

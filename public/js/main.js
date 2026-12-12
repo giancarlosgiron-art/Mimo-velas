@@ -113,7 +113,11 @@ async function showApp() {
 
   // Load initial page & notifications
   await loadStockMode();
-  await Promise.all([navigate('dashboard'), loadNotifications()]);
+  // Desde un aviso de pedido (?page=orders) se abre directo en Pedidos
+  const startPage = new URLSearchParams(location.search).get('page') === 'orders' ? 'orders' : 'dashboard';
+  if (startPage !== 'dashboard') history.replaceState(null, '', '/');
+  await Promise.all([navigate(startPage), loadNotifications()]);
+  if (typeof renderPushBox === 'function') renderPushBox();
 
   // Hide loading
   document.getElementById('loading-screen').style.display = 'none';
