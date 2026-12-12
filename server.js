@@ -39,6 +39,7 @@ app.use('/api/recetas',   require('./routes/recetas'));
 app.use('/api/mimito',    require('./routes/mimito'));
 app.use('/api/ruleta',    require('./routes/ruleta'));
 app.use('/api/push',      require('./routes/push'));
+app.use('/api/mercadopago', require('./routes/mercadopago'));
 
 // SPA fallback
 app.get('*', (req, res) => {

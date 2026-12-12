@@ -3,6 +3,7 @@ const router = express.Router();
 const pool = require('../db/database');
 const ruleta = require('./ruleta');
 const push = require('./push');
+const mercadopago = require('./mercadopago');
 
 // Pedidos que llegan desde el catálogo al tocar "Pedir por WhatsApp".
 // Quedan en el panel (Pedidos) como "Pedido web", con su número, para cruzarlos con el WhatsApp.
@@ -89,7 +90,19 @@ router.post('/', async (req, res) => {
       body: `${contact || 'Cliente del catálogo'} · ${units} ${units === 1 ? 'producto' : 'productos'}${payment ? ` · ${payment}` : ''}\n${lines.slice(0, 3).map(l => `${l.qty} × ${l.name}`).join(', ')}${lines.length > 3 ? '…' : ''}`,
       url: '/?page=orders', tag: `order-${orderId}`,
     });
-    res.status(201).json({ id: orderId, subtotal, discount, total, promo: promo ? { codigo: promo.codigo, titulo: promo.titulo, pct: promo.pct } : null, codigo_error: codigoError });
+    // Pago con Mercado Pago: link con el monto exacto de este pedido (si está configurado el Access Token)
+    let payUrl = null;
+    if (/mercado\s*pago|mercadopago/i.test(payment)) {
+      const origin = String(req.headers.origin || '');
+      const host = process.env.RAILWAY_PUBLIC_DOMAIN || req.get('host');
+      payUrl = await mercadopago.createPayment({
+        orderId, total,
+        title: `Pedido #${orderId} · ${lines.map(l => `${l.qty} × ${l.name}`).join(', ')}`,
+        back: /^https:\/\//.test(origin) ? `${origin}/` : null,
+        notifyBase: process.env.RAILWAY_PUBLIC_DOMAIN || /^https:/.test(req.protocol + ':') ? `https://${host}` : null,
+      });
+    }
+    res.status(201).json({ id: orderId, pay_url: payUrl, subtotal, discount, total, promo: promo ? { codigo: promo.codigo, titulo: promo.titulo, pct: promo.pct } : null, codigo_error: codigoError });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
