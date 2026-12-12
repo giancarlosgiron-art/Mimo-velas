@@ -1497,3 +1497,29 @@ body.mm-open #mm-fab { display: none; }
   .bz-free-row .btn { grid-column: 1 / -1; }
 }
 #bz-ticket { scroll-margin-top: 80px; }
+
+
+/* ── Inventario: caja de regalo y paquete de regalo ─────────── */
+.pm-gift { border-top: 1px dashed var(--border); margin-top: 6px; padding-top: 12px; }
+.pk-check { display: flex; align-items: center; gap: 8px; font-size: .9rem; cursor: pointer; }
+.pm-gift-price { margin-top: 8px; max-width: 260px; }
+.pm-pack { border-top: 1px dashed var(--border); margin-top: 12px; padding-top: 12px; }
+.pm-pack summary { cursor: pointer; font-weight: 700; font-size: .95rem; margin-bottom: 10px; }
+.pm-pack summary small { font-weight: 400; color: var(--text-muted); }
+.pk-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.pk-slot { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; background: var(--bg-surface); }
+.pk-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pk-num { width: 26px; height: 26px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pk-label { flex: 1 1 180px; min-width: 0; font-weight: 700; }
+.pk-n { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; }
+.pk-n input { width: 64px; }
+.pk-kind { flex: 0 1 190px; }
+.pk-repeat { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text-secondary); margin: 8px 0; cursor: pointer; }
+.pk-search { margin-bottom: 6px; }
+.pk-count { font-size: .75rem; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.pk-cat { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-top: 8px; }
+.pk-prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 4px; }
+.pk-prod { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: .8rem; cursor: pointer; background: var(--bg-card); }
+.pk-prod.on { border-color: var(--accent); background: var(--accent-glow); font-weight: 700; }
+.pk-prod input { margin: 0; }
+.pk-prod img, .pk-noimg { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-hover); }

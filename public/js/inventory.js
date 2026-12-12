@@ -368,6 +368,7 @@ async function openProductModal(id = null) {
   document.getElementById('pm-main-label').value = '';
   renderProductPhotos(null, []);
   document.getElementById('pm-pick-mode').value = 'aromas';
+  await renderPack([], false, 0);
 
   // Reset image field
   document.getElementById('pm-image').value = '';
@@ -389,6 +390,7 @@ async function openProductModal(id = null) {
     document.getElementById('pm-main-label').value = p.main_label || '';
     renderProductPhotos(p.id, p.photos || []);
     document.getElementById('pm-pick-mode').value = p.pick_mode === 'options' ? 'options' : 'aromas';
+    await renderPack(p.pack || [], !!p.gift_box, p.gift_box_price || 0);
     document.getElementById('pm-cost').value = p.cost_price;
     document.getElementById('pm-price').value = p.sale_price;
     document.getElementById('pm-price-eur').value = p.price_eur || '';
@@ -495,6 +497,8 @@ async function compressImage(file, maxSize = 1600, quality = 0.85) {
 async function saveProduct() {
   const name = document.getElementById('pm-name').value.trim();
   if (!name) { toast('El nombre es requerido', 'warning'); return; }
+  const packWarn = packWarnings();
+  if (packWarn.length) { toast(packWarn[0] + ': márcale opciones o quita ese paso', 'warning', 5000); return; }
 
   const rawImage = document.getElementById('pm-image').files[0];
   const imageFile = rawImage ? await compressImage(rawImage) : null;
@@ -518,6 +522,9 @@ async function saveProduct() {
     data.append('allowed_aromas', JSON.stringify(readAllowedAromas()));
     data.append('formats', JSON.stringify(readProductFormats()));
     data.append('pick_mode', document.getElementById('pm-pick-mode').value);
+    data.append('pack', JSON.stringify(readPack()));
+    data.append('gift_box', String(readGiftBox().gift_box));
+    data.append('gift_box_price', readGiftBox().gift_box_price);
     data.append('cutout', document.getElementById('pm-cutout').value);
     data.append('main_label', document.getElementById('pm-main-label').value.trim());
     data.append('category_id', document.getElementById('pm-category').value || '');
@@ -540,6 +547,8 @@ async function saveProduct() {
       allowed_aromas: readAllowedAromas(),
       formats: readProductFormats(),
       pick_mode: document.getElementById('pm-pick-mode').value,
+      pack: readPack(),
+      ...readGiftBox(),
       cutout: document.getElementById('pm-cutout').value,
       main_label: document.getElementById('pm-main-label').value.trim(),
       category_id: document.getElementById('pm-category').value || null,

@@ -27,7 +27,7 @@ router.post('/', async (req, res) => {
 
     const ids = items.map(i => parseInt(i.id)).filter(id => id > 0);
     const { rows: products } = ids.length
-      ? await pool.query('SELECT id, name, sale_price, formats FROM products WHERE id = ANY($1)', [ids])
+      ? await pool.query('SELECT id, name, sale_price, formats, gift_box, gift_box_price FROM products WHERE id = ANY($1)', [ids])
       : { rows: [] };
 
     const lines = [];
@@ -38,13 +38,17 @@ router.post('/', async (req, res) => {
       // Velas del inventario: precio del sistema. "Arma tu vela" (id -1): precio calculado en la página, acotado.
       // Si tiene formatos (ej. 4 o 6 figuras), vale el precio del formato elegido
       const format = product && Array.isArray(product.formats) ? product.formats.find(f => f.name === it.format) : null;
-      const price = format ? Number(format.price)
-        : product ? Number(product.sale_price) : Math.min(500000, Math.max(0, parseInt(it.price) || 0));
+      // Caja de regalo: solo si la vela la ofrece, con el precio del panel
+      const gift = !!(it.gift_box && product && product.gift_box);
+      const price = (format ? Number(format.price)
+        : product ? Number(product.sale_price) : Math.min(500000, Math.max(0, parseInt(it.price) || 0)))
+        + (gift ? Number(product.gift_box_price) || 0 : 0);
       const name = product ? product.name : clip(it.name, 120) || 'Vela';
       const details = clip(it.details, 300);
       // Paquetes donde el cliente eligió varios aromas: ya vienen en el detalle
       const aromaNote = it.aroma ? `Aroma: ${clip(it.aroma, 60)}` : /Aromas:/.test(details) ? '' : 'Aroma a elección';
-      const notes = [aromaNote, details].filter(Boolean).join(' · ');
+      // Paquetes de regalo: lo elegido viene en el detalle; no llevan "aroma a elección"
+      const notes = [it.pack ? '' : aromaNote, details, gift && !/caja de regalo/i.test(details) ? '🎁 Con caja de regalo' : ''].filter(Boolean).join(' · ');
       lines.push({ product_id: product ? product.id : null, name, qty, price, notes });
     }
 

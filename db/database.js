@@ -100,6 +100,11 @@ async function initSchema() {
     ALTER TABLE products ADD COLUMN IF NOT EXISTS main_label TEXT;
     -- Mostrar u ocultar la vela en la página (Inventario → interruptor), sin importar el stock
     ALTER TABLE products ADD COLUMN IF NOT EXISTS visible INTEGER DEFAULT 1;
+    -- Paquetes de regalo: el cliente arma su paquete eligiendo en cada "paso" (ej. 2 velas de decoración + 1 aromática)
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS pack JSONB DEFAULT '[]';
+    -- Caja de regalo opcional para la vela, con su precio extra
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS gift_box INTEGER DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS gift_box_price REAL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS product_photos (
       id SERIAL PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
       mime TEXT NOT NULL, data BYTEA NOT NULL, label TEXT, position INTEGER DEFAULT 0,

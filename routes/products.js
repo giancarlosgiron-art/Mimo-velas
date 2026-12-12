@@ -44,6 +44,35 @@ function cutoutOr(v, fallback) {
   if (v === undefined) return fallback;
   return /^\/api\/site\/images\/\d+$/.test(String(v || '')) ? String(v) : null;
 }
+// Paquete de regalo: pasos que arma el cliente. kind 'products' = elige velas del catálogo; 'list' = de una lista escrita
+// [{ label: 'Velas de decoración', count: 2, kind: 'products', product_ids: [21, 22], items: [], repeat: true }]
+function parsePack(v) {
+  if (v === undefined) return undefined;
+  let arr = v;
+  if (typeof v === 'string') { try { arr = JSON.parse(v); } catch { return []; } }
+  if (!Array.isArray(arr)) return [];
+  return arr.map(s => {
+    const kind = s?.kind === 'list' ? 'list' : 'products';
+    const ids = [...new Set((Array.isArray(s?.product_ids) ? s.product_ids : []).map(x => parseInt(x)).filter(x => x > 0))].slice(0, 80);
+    const items = parseList(Array.isArray(s?.items) ? s.items : String(s?.items || '')) || [];
+    return {
+      label: String(s?.label || '').trim().slice(0, 60) || (kind === 'list' ? 'Elige' : 'Elige tus velas'),
+      count: Math.min(10, Math.max(1, parseInt(s?.count) || 1)),
+      kind, product_ids: kind === 'products' ? ids : [], items: kind === 'list' ? items : [],
+      repeat: s?.repeat !== false && s?.repeat !== 'false',
+    };
+  }).filter(s => (s.kind === 'products' ? s.product_ids.length : s.items.length) > 0).slice(0, 6);
+}
+/** Guarda paquete y caja de regalo (llegan como JSON o desde el formulario con foto, como texto) */
+async function saveExtras(id, body) {
+  const pack = parsePack(body.pack);
+  if (pack !== undefined) await pool.query('UPDATE products SET pack=$1 WHERE id=$2', [JSON.stringify(pack), id]);
+  if (body.gift_box !== undefined) {
+    const on = body.gift_box === true || body.gift_box === 'true' || body.gift_box === '1' || body.gift_box === 1;
+    await pool.query('UPDATE products SET gift_box=$1, gift_box_price=$2 WHERE id=$3',
+      [on ? 1 : 0, Math.max(0, Math.round(parseFloat(body.gift_box_price) || 0)), id]);
+  }
+}
 function numOr(v, fallback) { const n = parseFloat(v); return Number.isFinite(n) ? n : (v === undefined ? fallback : 0); }
 function publicView(p) { const o = { ...p }; PRIVATE_FIELDS.forEach(f => delete o[f]); return o; }
 
@@ -211,6 +240,7 @@ router.post('/', authMiddleware, upload.single('image'), async (req, res) => {
     const pid=rows[0].id;
     if (req.file) await pool.query('UPDATE products SET image=$1 WHERE id=$2',[await saveProductImage(pid, req.file), pid]);
     if (req.body.main_label !== undefined) await pool.query('UPDATE products SET main_label=$1 WHERE id=$2', [String(req.body.main_label || '').trim().slice(0, 40) || null, pid]);
+    await saveExtras(pid, req.body);
     if (si>0) await pool.query('INSERT INTO stock_movements (product_id,type,quantity,notes) VALUES ($1,$2,$3,$4)',[pid,'purchase',si,'Stock inicial']);
     res.status(201).json({ id:pid, sku, message:'Producto creado' });
   } catch (err) { const msg = err.message.includes('products_sku_key') ? 'El SKU ingresado ya existe. Por favor usa un SKU diferente.' : err.message; res.status(500).json({ error: msg }); }
@@ -232,6 +262,7 @@ router.put('/:id', authMiddleware, upload.single('image'), async (req, res) => {
       await pool.query('INSERT INTO stock_movements (product_id,type,quantity,notes) VALUES ($1,$2,$3,$4)',[p.id,diff>0?'adjustment_in':'adjustment_out',Math.abs(diff),'Ajuste manual']);
     }
     if (req.body.main_label !== undefined) await pool.query('UPDATE products SET main_label=$1 WHERE id=$2', [String(req.body.main_label || '').trim().slice(0, 40) || null, p.id]);
+    await saveExtras(p.id, req.body);
     res.json({ message:'Producto actualizado' });
   } catch (err) { const msg = err.message.includes('products_sku_key') ? 'El SKU ingresado ya existe. Por favor usa un SKU diferente.' : err.message; res.status(500).json({ error: msg }); }
 });
