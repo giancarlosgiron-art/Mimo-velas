@@ -43,6 +43,20 @@ async function createPayment({ orderId, total, title, back, notifyBase }) {
   }
 }
 
+// Revisa si el Access Token funciona (no crea nada; solo responde sí/no)
+let lastCheck = { at: 0, data: null };
+router.get('/status', async (req, res) => {
+  if (!enabled()) return res.json({ configured: false, ok: false });
+  if (Date.now() - lastCheck.at < 60000 && lastCheck.data) return res.json(lastCheck.data);
+  let data;
+  try {
+    const me = await mp('/users/me');
+    data = { configured: true, ok: true, live: !String(token()).startsWith('TEST-'), site: me.site_id || null };
+  } catch (e) { data = { configured: true, ok: false, error: e.message.slice(0, 120) }; }
+  lastCheck = { at: Date.now(), data };
+  res.json(data);
+});
+
 // Mercado Pago avisa con el id del pago; se consulta a Mercado Pago (así nadie puede inventar un pago)
 router.post('/webhook', async (req, res) => {
   res.sendStatus(200);
