@@ -131,6 +131,7 @@ const DEFAULTS = {
     enabled: true,
     methods: ['Transferencia', 'Efectivo al retirar'],
     transfer_info: '',      // datos de transferencia: se muestran después de enviar el pedido
+    mp_link: '',            // link de pago de Mercado Pago: botón "Pagar" después de enviar el pedido
   },
   etiquetas: {
     // Etiquetas sobre las fotos de las velas en el catálogo

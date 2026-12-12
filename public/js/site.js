@@ -60,6 +60,7 @@ const SITE_SECTIONS = [
     { name: 'enabled', type: 'toggle', label: 'Preguntar el medio de pago en el carrito' },
     { name: 'methods', type: 'list', label: 'Medios de pago', placeholder: 'Ej: Transferencia', addLabel: '+ Agregar medio de pago' },
     { name: 'transfer_info', type: 'textarea', label: 'Datos de transferencia (opcional)', rows: 5, hint: 'Se muestran al cliente después de enviar el pedido, si eligió Transferencia. Ej: banco, tipo de cuenta, número, RUT, nombre y correo.' },
+    { name: 'mp_link', type: 'text', label: 'Link de pago de Mercado Pago (opcional)', placeholder: 'Ej: https://link.mercadopago.cl/mimo', hint: 'Pega aquí tu link de Mercado Pago. En el carrito aparece "Mercado Pago" como medio de pago y, después de enviar el pedido, un botón "Pagar con Mercado Pago" con el monto a pagar.' },
   ]},
   { key: 'etiquetas', title: 'Etiquetas de las velas', icon: '🏷️', desc: 'Las etiquetas que aparecen sobre las fotos de las velas en el catálogo. Actívalas o apágalas cuando quieras.', fields: [
     { name: 'nueva', type: 'toggle', label: '"Nueva"', hint: 'En las velas agregadas hace pocos días' },
