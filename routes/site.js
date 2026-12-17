@@ -142,7 +142,7 @@ const DEFAULTS = {
     // Mensaje tipo notificación al entrar al inicio del catálogo (una vez por visitante)
     push: true,
     push_titulo: '¡Bienvenida a mimo! 🕯️',
-    push_texto: 'En tu primera compra tienes {pct}% de descuento con el código {codigo}.',
+    push_texto: 'En tu primera compra tienes {pct}% de descuento. Tócalo y queda aplicado en tu pedido.',
     push_boton: 'Usar mi descuento',
     push_segundos: '4',
   },

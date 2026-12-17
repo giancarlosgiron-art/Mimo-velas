@@ -69,7 +69,7 @@ const SITE_SECTIONS = [
     { name: 'aviso', type: 'toggle', label: 'Mostrar el código en el carrito', hint: 'Aparece "¿Primera compra? Usa el código…" con un botón para aplicarlo. Apágalo si prefieres darlo solo por Instagram.' },
     { name: 'push', type: 'toggle', label: 'Mensaje de bienvenida al entrar al catálogo', hint: 'Aparece como una notificación en el inicio del catálogo, una sola vez por visitante (si lo cierra no vuelve a salir). Si cambias el código, vuelve a aparecer a todos.' },
     { name: 'push_titulo', type: 'text', label: 'Título del mensaje', placeholder: 'Ej: ¡Bienvenida a mimo! 🕯️' },
-    { name: 'push_texto', type: 'textarea', rows: 2, label: 'Texto del mensaje', hint: 'Escribe {pct} y {codigo} donde quieras que aparezcan el descuento y el código. Máximo 160 letras.' },
+    { name: 'push_texto', type: 'textarea', rows: 2, label: 'Texto del mensaje', hint: 'Escribe {pct} donde quieras que aparezca el descuento. El código no se muestra: el botón lo aplica solo. Máximo 160 letras.' },
     { name: 'push_boton', type: 'text', label: 'Texto del botón', placeholder: 'Ej: Usar mi descuento', hint: 'Al tocarlo, el código queda aplicado en su pedido y se abre el catálogo.' },
     { name: 'push_segundos', type: 'text', label: 'Segundos antes de aparecer', placeholder: 'Ej: 4', hint: 'Entre 0 y 60. Unos segundos dejan que la persona vea primero la portada.' },
   ] },
