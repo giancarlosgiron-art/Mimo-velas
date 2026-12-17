@@ -58,8 +58,10 @@ router.post('/', async (req, res) => {
     // Código de la ruleta: se revisa aquí (no se confía en el navegador) y se marca como usado
     let promo = null, codigoError = null;
     if (req.body.codigo) {
-      const chk = await ruleta.checkCode(req.body.codigo);
+      // El cupón de primera compra se revisa con el WhatsApp del cliente; los personales se marcan como usados
+      const chk = await ruleta.checkCode(req.body.codigo, pool, clip(req.body.phone, 40));
       if (!chk.ok) codigoError = chk.error;
+      else if (chk.primera) promo = chk;
       else if (await ruleta.claimCode(chk.codigo, 'Pedido web')) promo = chk;
       else codigoError = 'Este código ya se usó.';
     }
@@ -76,7 +78,7 @@ router.post('/', async (req, res) => {
        VALUES ('web','pending',$1,$7,0,$2,$3,$4,'catalogo',$5,$6,$8,$9) RETURNING id`,
       [subtotal, description, clip(req.body.note, 500), contact || null, phone || null, payment || null, total, discount, promo?.codigo || null]);
     const orderId = rows[0].id;
-    if (promo) await pool.query('UPDATE ruleta_participantes SET canje_ref=$2 WHERE codigo=$1', [promo.codigo, `Pedido web #${orderId}`]);
+    if (promo && !promo.primera) await pool.query('UPDATE ruleta_participantes SET canje_ref=$2 WHERE codigo=$1', [promo.codigo, `Pedido web #${orderId}`]);
     for (const l of lines) {
       await pool.query('INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES ($1,$2,$3,$4,$5,$6)',
         [orderId, l.product_id, l.name, l.qty, l.price, l.notes]);

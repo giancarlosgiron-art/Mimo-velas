@@ -173,8 +173,40 @@ function venceFecha(txt_) {
 }
 const normCode = (c) => String(c || '').toUpperCase().replace(/\s+/g, '').replace(/^MIMO(?!-)/, 'MIMO-').slice(0, 20);
 
-/** Revisa un código. { ok, codigo, titulo, pct, error } */
-async function checkCode(raw, db = pool) {
+// ── Cupón de primera compra (Mi página → Cupón de bienvenida) ─────
+// Un mismo código para todos; vale una sola vez por cliente: se reconoce por los últimos 8 dígitos de su WhatsApp.
+async function getBienvenida(db = pool) {
+  const { rows } = await db.query("SELECT data FROM site_content WHERE key='bienvenida'");
+  const d = rows[0]?.data || {};
+  const codigo = String(d.codigo || '').toUpperCase();
+  const pct = Math.min(50, Math.max(0, parseInt(d.pct) || 0));
+  return d.enabled && codigo && pct ? { codigo, pct } : null;
+}
+const phoneKey = (p) => String(p || '').replace(/\D/g, '').slice(-8);
+/** true si ese WhatsApp ya tiene un pedido (no cancelado) o una venta registrada */
+async function yaCompro(phone, db = pool) {
+  const key = phoneKey(phone);
+  const digits = (col) => `right(regexp_replace(coalesce(${col},''),'\\D','','g'),8)`;
+  const { rows } = await db.query(
+    `SELECT (EXISTS (SELECT 1 FROM orders WHERE status <> 'cancelled' AND ${digits('contact_phone')} = $1)
+          OR EXISTS (SELECT 1 FROM customers c WHERE ${digits('c.phone')} = $1
+               AND (EXISTS (SELECT 1 FROM sales s WHERE s.customer_id = c.id)
+                 OR EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status <> 'cancelled')))) AS si`, [key]);
+  return rows[0].si;
+}
+
+/** Revisa un código. { ok, codigo, titulo, pct, error, primera }
+ *  Con phone, el cupón de primera compra también revisa que ese WhatsApp no haya comprado antes. */
+async function checkCode(raw, db = pool, phone) {
+  const plain = String(raw || '').toUpperCase().replace(/\s+/g, '').slice(0, 20);
+  const bienv = plain && !/^MIMO/.test(plain) ? await getBienvenida(db) : null;
+  if (bienv && plain === bienv.codigo) {
+    const res = { ok: true, codigo: bienv.codigo, titulo: `${bienv.pct}% de descuento en tu primera compra`, pct: bienv.pct, detalle: 'Válido solo en tu primera compra: lo confirmamos con tu WhatsApp.', primera: true };
+    if (phone === undefined) return res;
+    if (phoneKey(phone).length < 8) return { ok: false, primera: true, error: 'Para usar este código escribe tu WhatsApp: así confirmamos que es tu primera compra.' };
+    if (await yaCompro(phone, db)) return { ok: false, primera: true, error: 'Este código es solo para la primera compra, y ya tenemos un pedido con ese WhatsApp.' };
+    return res;
+  }
   const code = normCode(raw);
   if (!/^MIMO-[A-Z0-9]{5}$/.test(code)) return { ok: false, error: 'Ese código no es válido. Revisa que esté bien escrito (ej. MIMO-AB3CD).' };
   const { rows } = await db.query('SELECT * FROM ruleta_participantes WHERE codigo=$1', [code]);
@@ -213,7 +245,8 @@ function tooManyTries(ip) {
 router.post('/validar', async (req, res) => {
   try {
     if (tooManyTries(req.ip || 'x')) return res.status(429).json({ ok: false, error: 'Demasiados intentos. Prueba en un rato.' });
-    res.json(await checkCode(req.body?.codigo));
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone.slice(0, 40) : undefined;
+    res.json(await checkCode(req.body?.codigo, pool, phone));
   } catch (err) { res.status(500).json({ ok: false, error: err.message }); }
 });
 
@@ -275,3 +308,4 @@ module.exports = router;
 module.exports.checkCode = checkCode;
 module.exports.claimCode = claimCode;
 module.exports.normCode = normCode;
+module.exports.yaCompro = yaCompro;

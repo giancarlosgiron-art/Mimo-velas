@@ -62,6 +62,12 @@ const SITE_SECTIONS = [
     { name: 'transfer_info', type: 'textarea', label: 'Datos de transferencia (opcional)', rows: 5, hint: 'Se muestran al cliente después de enviar el pedido, si eligió Transferencia. Ej: banco, tipo de cuenta, número, RUT, nombre y correo.' },
     { name: 'mp_link', type: 'text', label: 'Link de pago de Mercado Pago (opcional)', placeholder: 'Ej: https://link.mercadopago.cl/mimo', hint: 'Pega aquí tu link de Mercado Pago: con él aparece "Mercado Pago" en el carrito. Si además pusiste tu Access Token de Mercado Pago en Railway (MP_ACCESS_TOKEN), cada pedido se paga con el monto ya puesto y te avisa cuando está pagado.' },
   ]},
+  { key: 'bienvenida', title: 'Cupón de primera compra', icon: '🎁', desc: 'Un código de descuento para quien compra por primera vez en el catálogo. Sirve una sola vez por cliente: se reconoce por su WhatsApp, que pasa a ser obligatorio al usar el código. El pedido llega con el código y el descuento ya aplicado.', fields: [
+    { name: 'enabled', type: 'toggle', label: 'Cupón activo' },
+    { name: 'codigo', type: 'text', label: 'Código', placeholder: 'Ej: BIENVENIDA10', hint: 'Entre 4 y 20 letras o números, sin espacios. Compártelo en Instagram, en tarjetas o en la cinta superior.' },
+    { name: 'pct', type: 'text', label: 'Descuento (%)', placeholder: 'Ej: 10', hint: 'Número entero entre 1 y 50.' },
+    { name: 'aviso', type: 'toggle', label: 'Mostrar el código en el carrito', hint: 'Aparece "¿Primera compra? Usa el código…" con un botón para aplicarlo. Apágalo si prefieres darlo solo por Instagram.' },
+  ] },
   { key: 'etiquetas', title: 'Etiquetas de las velas', icon: '🏷️', desc: 'Las etiquetas que aparecen sobre las fotos de las velas en el catálogo. Actívalas o apágalas cuando quieras.', fields: [
     { name: 'nueva', type: 'toggle', label: '"Nueva"', hint: 'En las velas agregadas hace pocos días' },
     { name: 'nueva_dias', type: 'text', label: 'Días que una vela cuenta como "Nueva"', hint: 'Ej: 14' },

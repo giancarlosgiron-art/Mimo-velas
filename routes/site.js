@@ -133,6 +133,13 @@ const DEFAULTS = {
     transfer_info: '',      // datos de transferencia: se muestran después de enviar el pedido
     mp_link: '',            // link de pago de Mercado Pago: botón "Pagar" después de enviar el pedido
   },
+  // Cupón de primera compra: un solo código para todos, válido una vez por cliente (se reconoce por su WhatsApp)
+  bienvenida: {
+    enabled: false,
+    codigo: 'BIENVENIDA10',
+    pct: '10',
+    aviso: true,            // mostrar el código en el carrito a quien aún no tiene uno
+  },
   etiquetas: {
     // Etiquetas sobre las fotos de las velas en el catálogo
     nueva: true,
@@ -166,6 +173,17 @@ function sanitize(value, model, path) {
     }
     if (path === 'diseno.font_display' && !FONTS_DISPLAY.includes(s)) throw new Error('Tipografía de títulos inválida');
     if (path === 'diseno.font_body' && !FONTS_BODY.includes(s)) throw new Error('Tipografía de texto inválida');
+    if (path === 'bienvenida.codigo') {
+      const c = s.toUpperCase().replace(/\s+/g, '');
+      if (!/^[A-Z0-9]{4,20}$/.test(c)) throw new Error('El código debe tener entre 4 y 20 letras o números, sin espacios ni símbolos (ej. BIENVENIDA10).');
+      if (/^MIMO/.test(c)) throw new Error('El código no puede empezar con MIMO (se reserva para los códigos personales).');
+      return c;
+    }
+    if (path === 'bienvenida.pct') {
+      const n = Number(s);
+      if (!Number.isInteger(n) || n < 1 || n > 50) throw new Error('El descuento debe ser un número entero entre 1 y 50.');
+      return String(n);
+    }
     return s;
   }
   if (Array.isArray(model)) {
