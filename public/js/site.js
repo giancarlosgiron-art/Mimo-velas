@@ -233,6 +233,7 @@ function renderSiteEditor() {
             ${section.preview ? '<div id="site-preview"></div>' : ''}
             <div class="site-fields">${section.fields.map(f => renderSiteField(f, SiteEditor.draft[f.name], f.name)).join('')}</div>
           </div>
+          ${section.key === 'bienvenida' ? '<div id="cupon-stats" class="card-body" style="border-top:1px solid var(--border)"></div>' : ''}
           <div class="card-footer site-footer">
             <button class="btn btn-ghost btn-sm" onclick="restoreSiteSection()">Restaurar valores originales</button>
             <span id="site-dirty" class="site-dirty" style="display:${SiteEditor.dirty ? '' : 'none'}">Cambios sin guardar</span>
@@ -242,6 +243,51 @@ function renderSiteEditor() {
       </div>
     </div>`;
   if (section.preview) renderSitePreview();
+  if (section.key === 'bienvenida') renderCuponStats();
+}
+
+// ── Control del cupón de primera compra ─────────────────────────────
+async function renderCuponStats(codigo) {
+  const el = document.getElementById('cupon-stats');
+  if (!el) return;
+  el.innerHTML = '<div style="color:var(--text-muted)">Cargando resultados…</div>';
+  let r;
+  try { r = await API.request('GET', '/cupones/resumen' + (codigo ? `?codigo=${encodeURIComponent(codigo)}` : '')); }
+  catch (err) { el.innerHTML = `<div style="color:var(--text-muted)">No se pudieron cargar los resultados: ${siteEsc(err.message)}</div>`; return; }
+  const clp = (n) => '$' + Math.round(n || 0).toLocaleString('es-CL');
+  const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : '—';
+  const ESTADOS = { pending: ['Pendiente', 'badge-muted'], confirmed: ['Confirmado', 'badge-accent'], paid: ['Pagado', 'badge-accent'], delivered: ['Entregado', 'badge-success'], cancelled: ['Cancelado', 'badge-muted'] };
+  const e = r.eventos, p = r.pedidos;
+  const desde = r.desde ? new Date(r.desde).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : null;
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <div>
+        <div class="card-title" style="font-size:1.05rem">📊 Resultados del código ${siteEsc(r.codigo)}</div>
+        <div class="site-desc">${desde ? `Desde el ${desde}. ` : ''}Se cuenta sin guardar datos de quién vio el mensaje.</div>
+      </div>
+      ${r.codigos.length > 1 ? `<select class="form-control" style="width:auto" onchange="renderCuponStats(this.value)">
+        ${r.codigos.map(c => `<option ${c === r.codigo ? 'selected' : ''}>${siteEsc(c)}</option>`).join('')}</select>` : ''}
+    </div>
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:16px">
+      <div class="stat-card"><span class="stat-icon">👀</span><div class="stat-label">Vieron el mensaje</div><div class="stat-value">${e.visto}</div></div>
+      <div class="stat-card"><span class="stat-icon">👆</span><div class="stat-label">Tocaron "Usar"</div><div class="stat-value">${e.clic}</div><small class="text-muted">${pct(e.clic, e.visto)} de quienes lo vieron</small></div>
+      <div class="stat-card"><span class="stat-icon">🛍️</span><div class="stat-label">Pedidos con el código</div><div class="stat-value">${p.total}</div><small class="text-muted">${p.entregados} entregados${p.cancelados ? ` · ${p.cancelados} cancelados` : ''}</small></div>
+      <div class="stat-card"><span class="stat-icon">💰</span><div class="stat-label">Vendido con el código</div><div class="stat-value">${clp(p.vendido)}</div><small class="text-muted">${clp(p.cobrado_entregados)} ya entregado</small></div>
+      <div class="stat-card"><span class="stat-icon">🎁</span><div class="stat-label">Descuento regalado</div><div class="stat-value">${clp(p.descuento)}</div></div>
+    </div>
+    <div class="site-desc" style="margin-bottom:10px">Los pedidos cuentan aunque el cliente no termine de enviar el WhatsApp: revisa su estado en Pedidos. El código también puede usarse escribiéndolo a mano, sin pasar por el mensaje.</div>
+    ${r.lista.length ? `<div class="table-wrap"><table>
+      <thead><tr><th>Pedido</th><th>Fecha</th><th>Cliente</th><th style="text-align:right">Total</th><th style="text-align:right">Descuento</th><th>Estado</th></tr></thead>
+      <tbody>${r.lista.map(o => { const [lbl, cls] = ESTADOS[o.status] || [o.status, 'badge-muted']; return `
+        <tr>
+          <td><strong>#${o.id}</strong></td>
+          <td style="white-space:nowrap;font-size:.8rem">${new Date(o.created_at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}</td>
+          <td>${siteEsc(o.contact_name || '—')}${o.contact_phone ? `<br><small class="text-muted">${siteEsc(o.contact_phone)}</small>` : ''}</td>
+          <td style="text-align:right;white-space:nowrap">${clp(o.total)}</td>
+          <td style="text-align:right;white-space:nowrap">−${clp(o.discount)}</td>
+          <td><span class="badge ${cls}">${lbl}</span></td>
+        </tr>`; }).join('')}</tbody></table></div>`
+      : '<div style="padding:18px;text-align:center;color:var(--text-muted)">Todavía no hay pedidos con este código.</div>'}`;
 }
 
 function renderSiteField(f, value, path) {

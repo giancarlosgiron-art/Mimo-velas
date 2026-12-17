@@ -202,6 +202,11 @@ async function initSchema() {
     ALTER TABLE ruleta_participantes ADD COLUMN IF NOT EXISTS canje_ref TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount REAL DEFAULT 0;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_code TEXT;
+    -- Mensaje de bienvenida del cupón: contadores por día (sin datos de quién lo vio)
+    CREATE TABLE IF NOT EXISTS cupon_eventos (
+      dia DATE NOT NULL, codigo TEXT NOT NULL, evento TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (dia, codigo, evento)
+    );
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas

@@ -38,6 +38,7 @@ app.use('/api/taller',    require('./routes/taller'));
 app.use('/api/recetas',   require('./routes/recetas'));
 app.use('/api/mimito',    require('./routes/mimito'));
 app.use('/api/ruleta',    require('./routes/ruleta'));
+app.use('/api/cupones',   require('./routes/cupones'));
 app.use('/api/push',      require('./routes/push'));
 app.use('/api/mercadopago', require('./routes/mercadopago'));
 
