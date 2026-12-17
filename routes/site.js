@@ -139,6 +139,12 @@ const DEFAULTS = {
     codigo: 'BIENVENIDA10',
     pct: '10',
     aviso: true,            // mostrar el código en el carrito a quien aún no tiene uno
+    // Mensaje tipo notificación al entrar al inicio del catálogo (una vez por visitante)
+    push: true,
+    push_titulo: '¡Bienvenida a mimo! 🕯️',
+    push_texto: 'En tu primera compra tienes {pct}% de descuento con el código {codigo}.',
+    push_boton: 'Usar mi descuento',
+    push_segundos: '4',
   },
   etiquetas: {
     // Etiquetas sobre las fotos de las velas en el catálogo
@@ -184,6 +190,12 @@ function sanitize(value, model, path) {
       if (!Number.isInteger(n) || n < 1 || n > 50) throw new Error('El descuento debe ser un número entero entre 1 y 50.');
       return String(n);
     }
+    if (path === 'bienvenida.push_segundos') {
+      const n = Number(s || 0);
+      if (!Number.isInteger(n) || n < 0 || n > 60) throw new Error('Los segundos de espera deben ser un número entre 0 y 60.');
+      return String(n);
+    }
+    if (/^bienvenida\.push_/.test(path)) return s.slice(0, path === 'bienvenida.push_texto' ? 160 : 40);
     return s;
   }
   if (Array.isArray(model)) {
