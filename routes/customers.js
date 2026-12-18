@@ -9,7 +9,16 @@ router.get('/', async (req, res) => {
     const { search, vip, sort = 'total_spent', order = 'DESC' } = req.query;
     const params = []; let i = 0;
     // Además de las ventas, cuenta los pedidos (web y del panel) vinculados a cada cliente
-    let q = `SELECT c.*, COALESCE(o.cnt,0)::int AS order_count, COALESCE(o.sum,0)::float AS order_total, o.last AS last_order
+    // last_items: lo último que compró (venta o pedido más reciente), para el mensaje de recompra
+    let q = `SELECT c.*, COALESCE(o.cnt,0)::int AS order_count, COALESCE(o.sum,0)::float AS order_total, o.last AS last_order,
+      (SELECT x.items FROM (
+         SELECT s.created_at AS at, STRING_AGG(si.product_name::text, ', ') AS items
+           FROM sales s JOIN sale_items si ON si.sale_id = s.id WHERE s.customer_id = c.id GROUP BY s.id
+         UNION ALL
+         SELECT od.created_at, STRING_AGG(oi.product_name::text, ', ')
+           FROM orders od JOIN order_items oi ON oi.order_id = od.id
+          WHERE od.customer_id = c.id AND od.status != 'cancelled' GROUP BY od.id
+       ) x ORDER BY x.at DESC LIMIT 1) AS last_items
       FROM customers c LEFT JOIN (
         SELECT customer_id, COUNT(*) cnt, SUM(total) sum, MAX(created_at) last FROM orders
         WHERE status != 'cancelled' AND customer_id IS NOT NULL GROUP BY customer_id
@@ -120,6 +129,14 @@ router.put('/:id/vip', async (req, res) => {
     const { is_vip } = req.body;
     await pool.query('UPDATE customers SET is_vip=$1 WHERE id=$2', [is_vip?1:0, req.params.id]);
     res.json({ message: 'VIP actualizado' });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Recompra: marcar que ya se le escribió (sale de la lista por 30 días). done=false lo devuelve a la lista.
+router.put('/:id/recompra', async (req, res) => {
+  try {
+    await pool.query('UPDATE customers SET recompra_aviso=$1 WHERE id=$2', [req.body?.done === false ? null : new Date(), req.params.id]);
+    res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

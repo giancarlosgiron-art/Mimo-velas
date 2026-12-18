@@ -8,8 +8,46 @@ const CUSTOMER_FILTERS = [
   { key: 'all',      label: 'Todos' },
   { key: 'vip',      label: '⭐ VIP' },
   { key: 'birthday', label: '🎂 Cumpleaños del mes' },
+  { key: 'recompra', label: '🔁 Para recomprar' },
   { key: 'inactive', label: '💤 Sin comprar hace 60+ días' },
 ];
+
+// Recompra: una vela dura más o menos 45–60 días. Entre 40 y 120 días desde su última compra
+// es buen momento para escribirle. Si ya se le escribió, sale de la lista por 30 días.
+const RECOMPRA_MIN = 40, RECOMPRA_MAX = 120, RECOMPRA_PAUSA = 30;
+function isRecompra(c) {
+  const d = daysSinceActivity(c);
+  if (d === null || d < RECOMPRA_MIN || d > RECOMPRA_MAX || !c.phone) return false;
+  if (c.recompra_aviso && (Date.now() - new Date(c.recompra_aviso).getTime()) / 86400000 < RECOMPRA_PAUSA) return false;
+  return true;
+}
+function recompraText(c) {
+  const first = String(c.name || '').trim().split(/\s+/)[0] || '';
+  const items = String(c.last_items || '').split(',').map(x => x.trim()).filter(Boolean);
+  const what = items.length === 1 ? `tu ${items[0]}` : items.length ? `tus velas (${items.slice(0, 2).join(', ')}${items.length > 2 ? '…' : ''})` : 'tu vela';
+  return `¡Hola${first ? ' ' + first : ''}! 🕯️ ¿Cómo te ha ido con ${what}? A esta altura ya debe estar por terminarse. Si quieres otra, te la preparo con el aroma que más te guste 🤍`;
+}
+async function markRecompra(id, done = true) {
+  try {
+    await API.request('PUT', `/customers/${id}/recompra`, { done });
+    const c = allCustomers.find(x => x.id === id);
+    if (c) c.recompra_aviso = done ? new Date().toISOString() : null;
+    filterCustomers();
+    if (done) toast('Listo: si no vuelve a comprar, aparece de nuevo en 30 días', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+function recompraCard(c) {
+  const wa = waCustomerLink(c.phone, recompraText(c));
+  const days = daysSinceActivity(c);
+  return `<div class="cust-recompra-item">
+    <div style="min-width:0;flex:1">
+      <strong>${escCust(c.name)}</strong> <span class="text-muted">· hace ${days} días</span>
+      ${c.last_items ? `<div class="cust-recompra-items">${escCust(c.last_items)}</div>` : ''}
+    </div>
+    <a class="btn btn-primary btn-sm" href="${wa}" target="_blank" rel="noopener" onclick="markRecompra(${c.id})">Escribir 💬</a>
+    <button class="btn btn-ghost btn-sm" title="Ya le escribí por otro lado" onclick="markRecompra(${c.id})">✓</button>
+  </div>`;
+}
 
 function escCust(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +89,8 @@ function renderCustomerFilters() {
   if (!el) return;
   const count = { all: allCustomers.length, vip: allCustomers.filter(c => c.is_vip).length,
     birthday: allCustomers.filter(isBirthdayMonth).length,
-    inactive: allCustomers.filter(c => (daysSinceActivity(c) ?? 0) > 60).length };
+    inactive: allCustomers.filter(c => (daysSinceActivity(c) ?? 0) > 60).length,
+    recompra: allCustomers.filter(isRecompra).length };
   el.innerHTML = CUSTOMER_FILTERS.map(f => `
     <button class="cust-chip ${customerFilter === f.key ? 'active' : ''}" onclick="setCustomerFilter('${f.key}')">
       ${f.label}<span>${count[f.key]}</span>
@@ -73,6 +112,7 @@ function filterCustomers() {
   );
   if (customerFilter === 'vip') list = list.filter(c => c.is_vip);
   if (customerFilter === 'birthday') list = list.filter(isBirthdayMonth).sort((a, b) => birthdayParts(a).day - birthdayParts(b).day);
+  if (customerFilter === 'recompra') list = list.filter(isRecompra).sort((a, b) => daysSinceActivity(a) - daysSinceActivity(b));
   if (customerFilter === 'inactive') list = list.filter(c => (daysSinceActivity(c) ?? 0) > 60).sort((a, b) => daysSinceActivity(b) - daysSinceActivity(a));
   renderCustomerFilters();
   renderCustomers(list);
@@ -101,6 +141,7 @@ function renderCustomers(customers) {
   const month = new Date().getMonth();
   const bdays = allCustomers.filter(isBirthdayMonth).sort((a, b) => birthdayParts(a).day - birthdayParts(b).day);
   const today = new Date().getDate();
+  const recompra = allCustomers.filter(isRecompra).sort((a, b) => daysSinceActivity(a) - daysSinceActivity(b));
 
   el.innerHTML = `
     <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
@@ -109,6 +150,16 @@ function renderCustomers(customers) {
       <div class="stat-card success"><span class="stat-icon">💰</span><div class="stat-label">Total comprado</div><div class="stat-value">${fmt(totalSpent)}</div></div>
       <div class="stat-card info"><span class="stat-icon">🧾</span><div class="stat-label">Ticket promedio</div><div class="stat-value">${fmt(tickets ? totalSpent / tickets : 0)}</div></div>
     </div>
+
+    ${recompra.length ? `
+      <div class="cust-recompra">
+        <div class="cust-recompra-head">
+          <div><div class="cust-bdays-title" style="margin:0">🔁 Buen momento para que vuelvan a comprar</div>
+          <small class="text-muted">Compraron hace ${RECOMPRA_MIN}–${RECOMPRA_MAX} días: su vela ya debe estar terminándose. "Escribir" abre WhatsApp con un mensaje listo y la saca de la lista por ${RECOMPRA_PAUSA} días.</small></div>
+          ${customerFilter !== 'recompra' && recompra.length > 4 ? `<button class="btn btn-ghost btn-sm" onclick="setCustomerFilter('recompra')">Ver las ${recompra.length}</button>` : ''}
+        </div>
+        ${(customerFilter === 'recompra' ? recompra : recompra.slice(0, 4)).map(recompraCard).join('')}
+      </div>` : ''}
 
     ${bdays.length && customerFilter !== 'birthday' ? `
       <div class="cust-bdays">

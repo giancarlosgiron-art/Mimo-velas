@@ -41,6 +41,22 @@ const SITE_SECTIONS = [
     { name: 'sonido', type: 'toggle', label: 'Sonido del reno', hint: 'Suena solo cuando alguien toca al reno. Los sonidos se crean en la página: no tienen derechos de autor.' },
     { name: 'sonido_tipo', type: 'sound', label: 'Qué sonido hace el reno', hint: 'Toca ▶ para escucharlo aquí mismo y elige el que más te guste.' },
   ]},
+  { key: 'temporada', title: 'Temporada de regalos', icon: '🎄', desc: 'El bloque de regalos que aparece arriba en el inicio, justo después de la portada, con cuenta regresiva hasta la fecha límite para pedir. Cámbialo según la fecha: Navidad, Día de la Madre, San Valentín…', fields: [
+    { name: 'enabled', type: 'toggle', label: 'Mostrar el bloque de temporada en el inicio' },
+    { name: 'eyebrow', type: 'text', label: 'Texto pequeño', hint: 'Ej: Regalos de Navidad · Día de la Madre' },
+    { name: 'title', type: 'text', label: 'Título' },
+    { name: 'text', type: 'textarea', rows: 2, label: 'Texto' },
+    { name: 'fecha_limite', type: 'date', label: 'Fecha límite para pedir (opcional)', hint: 'El último día en que alcanzas a hacer y entregar los pedidos. Con fecha aparece la cuenta regresiva (días, horas, minutos). Déjala vacía si no quieres cuenta regresiva.' },
+    { name: 'aviso', type: 'text', label: 'Aviso de la fecha límite', hint: 'Escribe {fecha} donde va la fecha. Ej: Pide hasta el {fecha} y llega antes de Navidad. También sale en la cinta de arriba y en el carrito.' },
+    { name: 'aviso_despues', type: 'text', label: 'Aviso cuando ya pasó la fecha (opcional)', hint: 'Ej: ¿Llegaste tarde? Pide para Año Nuevo. Si lo dejas vacío, el aviso y la cuenta regresiva desaparecen solos.' },
+    { name: 'product_ids', type: 'products', label: 'Regalos destacados', hint: 'Elige y ordena las velas o packs del bloque. Si no eliges ninguno, salen solos los paquetes de regalo y las velas con caja de regalo.' },
+    { name: 'cta_label', type: 'text', label: 'Botón', hint: 'Lleva a una página solo con estos regalos.' },
+  ]},
+  { key: 'carrito', title: 'Carrito: envío y caja', icon: '🛒', desc: 'Ayudas en el carrito para que el pedido sea un poco más grande.', fields: [
+    { name: 'envio_gratis_desde', type: 'text', label: 'Envío gratis desde (en pesos, opcional)', hint: 'Ej: 30000. Aparece una barra "Te faltan $X para envío gratis" que se va llenando. Déjalo vacío si no ofreces envío gratis.' },
+    { name: 'envio_premio', type: 'text', label: 'Qué gana al llegar al monto', hint: 'Ej: envío gratis · envío gratis en Santiago · una vela de regalo' },
+    { name: 'caja_sugerir', type: 'toggle', label: 'Sugerir caja de regalo en el carrito', hint: 'A las velas que ofrecen caja de regalo y se agregaron sin caja, les aparece "+ Caja de regalo $X" para sumarla con un toque.' },
+  ]},
   { key: 'banners', title: 'Banners especiales', icon: '🎄', desc: 'Franja debajo de la portada para ocasiones especiales (Navidad, Día de la Madre…). Solo se muestran los activos.', fields: [
     { name: 'items', type: 'group', label: 'Banners', addLabel: '+ Agregar banner', itemLabel: 'Banner', subfields: [
       { name: 'active', type: 'toggle', label: 'Activo (se muestra en la página)' },
@@ -67,7 +83,7 @@ const SITE_SECTIONS = [
     { name: 'codigo', type: 'text', label: 'Código', placeholder: 'Ej: BIENVENIDA10', hint: 'Entre 4 y 20 letras o números, sin espacios. Compártelo en Instagram, en tarjetas o en la cinta superior.' },
     { name: 'pct', type: 'text', label: 'Descuento (%)', placeholder: 'Ej: 10', hint: 'Número entero entre 1 y 50.' },
     { name: 'aviso', type: 'toggle', label: 'Mostrar el código en el carrito', hint: 'Aparece "¿Primera compra? Usa el código…" con un botón para aplicarlo. Apágalo si prefieres darlo solo por Instagram.' },
-    { name: 'push', type: 'toggle', label: 'Mensaje de bienvenida al entrar al catálogo', hint: 'Aparece como una notificación en el inicio del catálogo, una sola vez por visitante (si lo cierra no vuelve a salir). Si cambias el código, vuelve a aparecer a todos.' },
+    { name: 'push', type: 'toggle', label: 'Mensaje de bienvenida al entrar al catálogo', hint: 'Aparece al centro de la pantalla al entrar al inicio, en cada visita, hasta que la persona hace su primer pedido. Si lo cierra, queda una etiqueta chica "🎁 primera compra" para volver a abrirlo.' },
     { name: 'push_titulo', type: 'text', label: 'Título del mensaje', placeholder: 'Ej: ¡Bienvenida a mimo! 🕯️' },
     { name: 'push_texto', type: 'textarea', rows: 2, label: 'Texto del mensaje', hint: 'Escribe {pct} donde quieras que aparezca el descuento. El código no se muestra: el botón lo aplica solo. Máximo 160 letras.' },
     { name: 'push_boton', type: 'text', label: 'Texto del botón', placeholder: 'Ej: Usar mi descuento', hint: 'Al tocarlo, el código queda aplicado en su pedido y se abre el catálogo.' },
@@ -194,7 +210,7 @@ function selectSiteSection(key, force = false) {
   SiteEditor.current = key;
   if (key === 'categorias') { SiteEditor.dirty = false; return renderCategoriesEditor(); }
   if (key === 'arma_tu_vela') { SiteEditor.draft = JSON.parse(JSON.stringify(SiteEditor.data.arma_tu_vela)); SiteEditor.dirty = false; return renderBuilderEditor(); }
-  if ((key === 'banners' || key === 'portada') && !SiteEditor.products) {
+  if ((key === 'banners' || key === 'portada' || key === 'temporada') && !SiteEditor.products) {
     // El selector de velas de cada banner necesita la lista de productos
     return API.request('GET', '/products?admin=1').then(list => { SiteEditor.products = list; selectSiteSection(key, true); })
       .catch(err => toast(err.message, 'error'));
@@ -296,6 +312,9 @@ function renderSiteField(f, value, path) {
     case 'text':
       return `<div class="form-group"><label class="form-label" for="${id}">${siteEsc(f.label)}</label>
         <input id="${id}" class="form-control" value="${siteEsc(value)}" oninput="setSiteValue('${path}', this.value)" />${hint}</div>`;
+    case 'date':
+      return `<div class="form-group"><label class="form-label" for="${id}">${siteEsc(f.label)}</label>
+        <input id="${id}" type="date" class="form-control" value="${siteEsc(value)}" onchange="setSiteValue('${path}', this.value); markSiteDirty()" />${hint}</div>`;
     case 'textarea':
       return `<div class="form-group"><label class="form-label" for="${id}">${siteEsc(f.label)}</label>
         <textarea id="${id}" class="form-control" rows="${f.rows || 3}" oninput="setSiteValue('${path}', this.value)">${siteEsc(value)}</textarea>${hint}</div>`;

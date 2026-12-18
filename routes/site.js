@@ -105,6 +105,24 @@ const DEFAULTS = {
       { active: false, eyebrow: 'Edición limitada', title: 'Navidad con mimo', text: 'Velas de temporada para regalar y regalarte.', cta_label: 'Ver colección', link: '', image: '', product_ids: [] },
     ],
   },
+  // Temporada: bloque de regalos al inicio, con cuenta regresiva hasta la fecha límite de pedidos
+  temporada: {
+    enabled: true,
+    eyebrow: 'Regalos de Navidad',
+    title: 'Regala algo que huele y se ve bien.',
+    text: 'Velas y packs listos para regalar, hechos a mano en Santiago.',
+    fecha_limite: '',       // AAAA-MM-DD: último día para pedir y recibir a tiempo (vacío = sin cuenta regresiva)
+    aviso: 'Pide hasta el {fecha} y llega antes de Navidad',
+    aviso_despues: '',      // qué decir cuando ya pasó la fecha (vacío = se oculta el aviso)
+    cta_label: 'Ver todos los regalos',
+    product_ids: [],        // vacío = velas con caja de regalo y paquetes de regalo
+  },
+  // Carrito: barra de envío gratis y sugerencia de caja de regalo
+  carrito: {
+    envio_gratis_desde: '', // en pesos; vacío = sin barra
+    envio_premio: 'envío gratis',
+    caja_sugerir: true,
+  },
   destacados: {
     eyebrow: 'Favoritos',
     title: 'Los más vendidos',
@@ -194,6 +212,14 @@ function sanitize(value, model, path) {
       const n = Number(s || 0);
       if (!Number.isInteger(n) || n < 0 || n > 60) throw new Error('Los segundos de espera deben ser un número entre 0 y 60.');
       return String(n);
+    }
+    if (path === 'temporada.fecha_limite') {
+      if (s && !/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('La fecha límite debe ser AAAA-MM-DD (ej. 2026-12-21).');
+      return s;
+    }
+    if (path === 'carrito.envio_gratis_desde') {
+      const n = s.replace(/[^\d]/g, '');
+      return n && Number(n) > 0 ? String(Number(n)) : '';
     }
     if (/^bienvenida\.push_/.test(path)) return s.slice(0, path === 'bienvenida.push_texto' ? 160 : 40);
     return s;

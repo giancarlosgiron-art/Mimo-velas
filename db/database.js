@@ -207,6 +207,8 @@ async function initSchema() {
       dia DATE NOT NULL, codigo TEXT NOT NULL, evento TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (dia, codigo, evento)
     );
+    -- Recompra: cuándo se le escribió por última vez para que vuelva a comprar
+    ALTER TABLE customers ADD COLUMN IF NOT EXISTS recompra_aviso TIMESTAMP;
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas
