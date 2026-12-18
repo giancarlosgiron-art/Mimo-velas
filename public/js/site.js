@@ -71,7 +71,6 @@ const SITE_SECTIONS = [
     { name: 'push_titulo', type: 'text', label: 'Título del mensaje', placeholder: 'Ej: ¡Bienvenida a mimo! 🕯️' },
     { name: 'push_texto', type: 'textarea', rows: 2, label: 'Texto del mensaje', hint: 'Escribe {pct} donde quieras que aparezca el descuento. El código no se muestra: el botón lo aplica solo. Máximo 160 letras.' },
     { name: 'push_boton', type: 'text', label: 'Texto del botón', placeholder: 'Ej: Usar mi descuento', hint: 'Al tocarlo, el código queda aplicado en su pedido y se abre el catálogo.' },
-    { name: 'push_segundos', type: 'text', label: 'Segundos antes de aparecer', placeholder: 'Ej: 4', hint: 'Entre 0 y 60. Unos segundos dejan que la persona vea primero la portada.' },
   ] },
   { key: 'etiquetas', title: 'Etiquetas de las velas', icon: '🏷️', desc: 'Las etiquetas que aparecen sobre las fotos de las velas en el catálogo. Actívalas o apágalas cuando quieras.', fields: [
     { name: 'nueva', type: 'toggle', label: '"Nueva"', hint: 'En las velas agregadas hace pocos días' },
