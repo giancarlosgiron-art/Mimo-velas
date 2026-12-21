@@ -1536,3 +1536,18 @@ body.mm-open #mm-fab { display: none; }
 .cust-recompra-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
 .cust-recompra-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
 .cust-recompra-items { font-size: .78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Visitas del catálogo */
+.vis-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; font-size: .85rem; }
+.vis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; align-items: start; }
+.vis-row { padding: 8px 0; }
+.vis-row-top { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; margin-bottom: 6px; }
+.vis-row-top small { color: var(--text-muted); font-weight: 600; }
+.vis-track { height: 8px; border-radius: 4px; background: var(--bg-hover); overflow: hidden; }
+.vis-track div { height: 100%; border-radius: 0 4px 4px 0; background: #62121D; }
+[data-theme="dark"] .vis-track div { background: #C98A92; }
+.vis-nota, .vis-empty { font-size: .8rem; color: var(--text-muted); margin-top: 10px; }
+.vis-tabla { margin-top: 12px; font-size: .85rem; }
+.vis-tabla summary { cursor: pointer; color: var(--text-secondary); font-weight: 700; }
+.vis-stats { grid-template-columns: repeat(4, 1fr); margin-bottom: 20px; }
+@media (max-width: 1100px) { .vis-stats { grid-template-columns: 1fr 1fr; } }

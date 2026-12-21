@@ -209,6 +209,15 @@ async function initSchema() {
     );
     -- Recompra: cuándo se le escribió por última vez para que vuelva a comprar
     ALTER TABLE customers ADD COLUMN IF NOT EXISTS recompra_aviso TIMESTAMP;
+    -- Visitas del catálogo: una fila por navegador y día (número al azar, sin datos personales)
+    CREATE TABLE IF NOT EXISTS visitas (
+      dia DATE NOT NULL, visitante TEXT NOT NULL, paginas INTEGER NOT NULL DEFAULT 0, origen TEXT NOT NULL DEFAULT 'directo',
+      movil BOOLEAN DEFAULT false, carrito BOOLEAN DEFAULT false, pedido BOOLEAN DEFAULT false, ultima TIMESTAMPTZ DEFAULT now(),
+      PRIMARY KEY (dia, visitante)
+    );
+    CREATE TABLE IF NOT EXISTS visitas_producto (
+      dia DATE NOT NULL, visitante TEXT NOT NULL, product_id INTEGER NOT NULL, PRIMARY KEY (dia, visitante, product_id)
+    );
   `);
 
   // Aromas disponibles (catálogo "Tu vela, a tu gusto"); se editan desde Inventario → Aromas

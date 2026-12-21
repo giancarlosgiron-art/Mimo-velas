@@ -23,6 +23,7 @@ const PAGE_TITLES = {
   customers: 'Clientes',
   orders: 'Pedidos y Reservas',
   reports: 'Reportes',
+  visitas: 'Visitas',
   expenses: 'Gastos',
   taller: 'Taller',
   recetas: 'Recetas',
@@ -38,6 +39,7 @@ const HEADER_ACTIONS = {
   customers: { text: '+ Cliente', action: 'openCustomerModal' },
   orders:    { text: '+ Pedido', action: 'openOrderModal' },
   reports:   { text: '📊 Generar', action: 'loadReports' },
+  visitas:   { text: '↻ Actualizar', action: 'loadVisitas' },
   expenses:  { text: '+ Registrar gasto', action: 'openExpenseModal' },
   taller:    { text: '+ Insumo', action: 'openSupplyModal' },
   recetas:   { text: '+ Nueva', action: 'recetasNew' },
@@ -166,6 +168,7 @@ async function navigate(page) {
     case 'customers': await loadCustomers(); break;
     case 'orders':    await loadOrders(); break;
     case 'reports':   await loadReports(); break;
+    case 'visitas':   await loadVisitas(); break;
     case 'expenses':  await loadExpenses(); break;
     case 'taller':    await loadTaller(); break;
     case 'recetas':   await loadRecetas(); break;
