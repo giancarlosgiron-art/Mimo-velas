@@ -144,6 +144,25 @@ const DEFAULTS = {
   inventario: { track_stock: false },
   // Modo Navidad del catálogo: se enciende en diciembre y se apaga en enero
   navidad: { enabled: true, logo: true, nieve: true, reno: true, sonido: true, sonido_tipo: 'magia', luces: true },
+  // Modo Año Nuevo: números gigantes y fuegos artificiales en la portada, y el bloque "¿Qué le pides al 2027?"
+  anio_nuevo: {
+    enabled: true,
+    anio: '2027',
+    fuegos: true,
+    bloque: true,
+    cinta: 'Parte el 2027 con un mimo',
+    eyebrow: 'Año Nuevo',
+    title: '¿Qué le pides al 2027?',
+    text: 'Elige tu deseo y préndele una vela a las doce.',
+    deseos: [
+      { deseo: 'Abundancia', texto: 'Cítrica y luminosa, para que no falte nada.', product_ids: ['5'] },
+      { deseo: 'Amor', texto: 'Rosada y dulce, para querer y que te quieran.', product_ids: ['19'] },
+      { deseo: 'Calma', texto: 'Azul y serena, para bajar un cambio.', product_ids: ['25'] },
+      { deseo: 'Energía', texto: 'Con aroma a café, para partir con todo.', product_ids: ['17'] },
+      { deseo: 'Celebrar más', texto: 'Un martini que se prende en vez de tomarse.', product_ids: ['12'] },
+      { deseo: 'Un deseo secreto', texto: 'El tuyo. No se lo cuentes a nadie.', product_ids: ['2'] },
+    ],
+  },
   pagos: {
     // Medios de pago que el cliente elige en el carrito (llegan al WhatsApp y al panel)
     enabled: true,

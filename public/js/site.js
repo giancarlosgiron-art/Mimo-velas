@@ -32,6 +32,21 @@ const SITE_SECTIONS = [
     { name: 'font_body',    type: 'font', label: 'Tipografía de textos',  options: BODY_FONTS },
     { name: 'motion', type: 'toggle', label: 'Animaciones y efectos en movimiento', hint: 'Cinta en movimiento, burbujas flotando, velas que rotan…' },
   ]},
+  { key: 'anio_nuevo', title: 'Año Nuevo', icon: '🎆', desc: 'Pon la página en modo Año Nuevo: el año gigante y fuegos artificiales en la portada, y un bloque donde el cliente elige su deseo y le mostramos una vela. Apágalo cuando pasen las fiestas; queda guardado para el próximo año.', fields: [
+    { name: 'enabled', type: 'toggle', label: 'Modo Año Nuevo encendido', hint: 'Mientras esté encendido, no se muestran los adornos de Navidad.' },
+    { name: 'anio', type: 'text', label: 'Año que comienza', hint: 'Ej: 2027. La cuenta regresiva va hasta el 1 de enero de ese año, hora de Chile.' },
+    { name: 'fuegos', type: 'toggle', label: 'Fuegos artificiales en la portada' },
+    { name: 'cinta', type: 'text', label: 'Mensaje en la cinta de arriba (opcional)' },
+    { name: 'bloque', type: 'toggle', label: 'Mostrar el bloque de los deseos en el inicio' },
+    { name: 'eyebrow', type: 'text', label: 'Texto pequeño' },
+    { name: 'title', type: 'text', label: 'Título' },
+    { name: 'text', type: 'textarea', rows: 2, label: 'Texto' },
+    { name: 'deseos', type: 'group', label: 'Deseos', addLabel: '+ Agregar deseo', itemLabel: 'Deseo', subfields: [
+      { name: 'deseo', type: 'text', label: 'Deseo', hint: 'Ej: Abundancia · Amor · Calma' },
+      { name: 'texto', type: 'textarea', rows: 2, label: 'Frase' },
+      { name: 'product_ids', type: 'products', label: 'Vela para este deseo', hint: 'Elige una (se muestra la primera).' },
+    ]},
+  ]},
   { key: 'navidad', title: 'Navidad', icon: '❄️', desc: 'Pon la página en modo navideño. Lo enciendes en diciembre y lo apagas en enero; queda guardado para el próximo año.', fields: [
     { name: 'enabled', type: 'toggle', label: 'Modo Navidad encendido' },
     { name: 'logo', type: 'toggle', label: 'Nieve sobre el logo mimo', hint: 'Una capita de nieve encima de las letras, arriba en el menú.' },
@@ -210,7 +225,7 @@ function selectSiteSection(key, force = false) {
   SiteEditor.current = key;
   if (key === 'categorias') { SiteEditor.dirty = false; return renderCategoriesEditor(); }
   if (key === 'arma_tu_vela') { SiteEditor.draft = JSON.parse(JSON.stringify(SiteEditor.data.arma_tu_vela)); SiteEditor.dirty = false; return renderBuilderEditor(); }
-  if ((key === 'banners' || key === 'portada' || key === 'temporada') && !SiteEditor.products) {
+  if ((key === 'banners' || key === 'portada' || key === 'temporada' || key === 'anio_nuevo') && !SiteEditor.products) {
     // El selector de velas de cada banner necesita la lista de productos
     return API.request('GET', '/products?admin=1').then(list => { SiteEditor.products = list; selectSiteSection(key, true); })
       .catch(err => toast(err.message, 'error'));

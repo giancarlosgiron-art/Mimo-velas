@@ -246,6 +246,8 @@ async function initSchema() {
     await pool.query(`INSERT INTO app_settings (key,value) VALUES ('blends_seeded','true') ON CONFLICT (key) DO NOTHING`);
   }
 
+  await require('./paso2027')(pool);
+
   const { rows } = await pool.query('SELECT COUNT(*) as c FROM users');
   if (parseInt(rows[0].c) === 0) {
     // Contraseñas iniciales desde variables de entorno (en Railway: GIAN_PASSWORD y LUIS_PASSWORD).
