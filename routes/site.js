@@ -133,12 +133,15 @@ const DEFAULTS = {
     enabled: false,         // se muestra en la página cuando esté listo
     eyebrow: 'Nuevo',
     title: 'Arma tu vela',
-    text: 'Elige el aroma y decórala con tus toppings favoritos. La hacemos a mano para ti.',
+    text: 'Elige la lata, el aroma y tus figuras. Gírala para verla por todos lados. La hacemos a mano para ti.',
     base_name: 'Lata dorada',
+    lata_dorada: true,
+    lata_negra: true,
+    aromas: ['Manzana verde', 'Vainilla con chocolate'],
     base_price: '17990',    // precio de la lata con su aroma (en pesos, sin puntos)
     base_image: '',         // foto de la lata para el carrito (en la página la lata es un dibujo)
-    max_toppings: '5',
-    note: 'Los toppings son decorativos y no tienen aroma. Vela decorativa, no comestible.',
+    max_toppings: '3',
+    note: 'Las figuras son decorativas y no tienen aroma. Vela decorativa, no comestible.',
   },
   // Trabajo a pedido: el stock es solo referencia (se cambia en Inventario)
   inventario: { track_stock: false },

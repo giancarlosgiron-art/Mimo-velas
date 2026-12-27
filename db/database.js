@@ -177,6 +177,7 @@ async function initSchema() {
     );
     -- Pieza recortada (PNG con transparencia) que se coloca sobre la foto de la lata
     ALTER TABLE toppings ADD COLUMN IF NOT EXISTS cutout TEXT;
+    ALTER TABLE toppings ADD COLUMN IF NOT EXISTS modelo TEXT;
     -- Fotos de "Arma tu vela" generadas con IA (generated=0: combinación reutilizada, sin costo)
     CREATE TABLE IF NOT EXISTS ai_renders (
       id SERIAL PRIMARY KEY, combo_hash TEXT NOT NULL, image_id INTEGER, ip TEXT,
@@ -247,6 +248,7 @@ async function initSchema() {
   }
 
   await require('./paso2027')(pool);
+  await require('./figuras3d')(pool);
 
   const { rows } = await pool.query('SELECT COUNT(*) as c FROM users');
   if (parseInt(rows[0].c) === 0) {

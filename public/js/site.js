@@ -85,7 +85,7 @@ const SITE_SECTIONS = [
     ]},
   ]},
   { key: 'categorias', title: 'Categorías', icon: '🗂️', desc: 'Las categorías del catálogo: banner, descripción, orden y si aparecen en "Compra por categoría" del inicio.', custom: true },
-  { key: 'arma_tu_vela', title: 'Arma tu vela', icon: '🧁', desc: 'La página donde el cliente arma su vela: lata dorada + aroma + toppings. Aquí la activas y administras los toppings.', custom: true },
+  { key: 'arma_tu_vela', title: 'Arma tu vela', icon: '🧁', desc: 'La página donde el cliente arma su vela en 3D: lata + aroma + figuras. Aquí la activas y administras las figuras.', custom: true },
   { key: 'destacados', title: 'Más vendidos', icon: '⭐', desc: 'Elige y ordena las velas que aparecen en "Los más vendidos" del inicio.', custom: true },
   { key: 'pagos', title: 'Medios de pago', icon: '💳', desc: 'Cómo puede pagar el cliente. Lo elige en el carrito y te llega en el WhatsApp y en Pedidos.', fields: [
     { name: 'enabled', type: 'toggle', label: 'Preguntar el medio de pago en el carrito' },
@@ -740,11 +740,20 @@ const BUILDER_FIELDS = [
   { name: 'eyebrow', type: 'text', label: 'Texto pequeño' },
   { name: 'title', type: 'text', label: 'Título' },
   { name: 'text', type: 'textarea', label: 'Descripción', rows: 2 },
-  { name: 'base_name', type: 'text', label: 'Nombre de la base', hint: 'Ej: Lata dorada' },
-  { name: 'base_price', type: 'text', label: 'Precio de la base (con su aroma)', hint: 'En pesos, sin puntos. Ej: 17990' },
-  { name: 'max_toppings', type: 'text', label: 'Máximo de toppings por vela', hint: 'Ej: 5' },
-  { name: 'base_image', type: 'image', label: 'Foto de la lata (opcional)', hint: 'Se muestra en el carrito. En la página, la lata es un dibujo con los toppings cayendo.' },
+  { name: 'lata_dorada', type: 'toggle', label: 'Ofrecer la lata dorada' },
+  { name: 'lata_negra', type: 'toggle', label: 'Ofrecer la lata negra' },
+  { name: 'aromas', type: 'list', label: 'Aromas para elegir', placeholder: 'Ej: Manzana verde', addLabel: '+ Agregar aroma' },
+  { name: 'base_price', type: 'text', label: 'Precio de la lata con su aroma', hint: 'En pesos, sin puntos. Ej: 17990' },
+  { name: 'max_toppings', type: 'text', label: 'Máximo de figuras por vela', hint: 'Recomendado: 3, para que se vean bien' },
   { name: 'note', type: 'textarea', label: 'Nota al final', rows: 2 },
+];
+
+// Mismas piezas que db/figuras3d.js y el catálogo (components/builder/catalogo.ts)
+const FIGURAS_3D = [
+  ['Chocolate', 'chocolate'], ['Frutilla', 'frutilla'], ['Macarrón', 'macaron'], ['Donut', 'donut'], ['Crema', 'crema'],
+  ['Rosa roja', 'rosa'], ['Rosa fucsia', 'rosa-fucsia'], ['Rosa lila', 'rosa-lila'], ['Flor morada', 'flor'], ['Peonía lila', 'peonia-lila'], ['Peonía morada', 'peonia-morada'], ['Peonía blanca', 'peonia-blanca'],
+  ['Echeveria rosada', 'echeveria-rosada'], ['Echeveria verde', 'echeveria-verde'], ['Echeveria lima', 'echeveria-lima'],
+  ['Suculenta coral', 'suculenta-coral'], ['Suculenta verde', 'suculenta-verde'], ['Suculenta lima', 'suculenta-lima'], ['Hoja', 'hoja'], ['Conchita', 'concha'],
 ];
 
 async function renderBuilderEditor(refetch = true) {
@@ -762,9 +771,9 @@ async function renderBuilderEditor(refetch = true) {
     </div>
 
     <div class="site-section-sep">
-      <div class="card-title">Toppings</div>
-      <div class="site-desc">Las decoraciones que el cliente puede poner sobre su vela. Se guardan al momento.
-        La foto se ve en una burbuja redonda: mientras más centrada esté la pieza, mejor se ve sobre la lata.</div>
+      <div class="card-title">Figuras</div>
+      <div class="site-desc">Las que el cliente puede poner sobre su vela. Se guardan al momento.
+        Solo salen en la página las que tienen elegida su pieza 3D. Para sumar una figura nueva hay que modelarla primero.</div>
     </div>
     <div class="site-toppings">
       ${toppings.map((t, i) => `
@@ -779,6 +788,10 @@ async function renderBuilderEditor(refetch = true) {
               <span>+ $</span>
               <input class="form-control" type="number" min="0" step="100" value="${t.price}" onchange="saveTopping(${t.id}, { price: this.value })" />
             </div>
+            <select class="form-control" title="Pieza 3D" onchange="saveTopping(${t.id}, { modelo: this.value })">
+              ${[['', 'Sin pieza 3D (no sale)'], ...FIGURAS_3D.map(([l, v]) => [v, '3D: ' + l])]
+                .map(([v, l]) => `<option value="${v}" ${(t.modelo || '') === v ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
           </div>
           <div class="site-topping-actions">
             <label class="site-toggle" title="Activo">
@@ -794,7 +807,7 @@ async function renderBuilderEditor(refetch = true) {
         </div>`).join('')}
       <label class="site-topping site-topping-new">
         <span class="site-topping-img"><span>+</span></span>
-        <div><strong>Agregar topping</strong><br><small class="site-hint">Elige una foto; después le pones nombre y precio</small></div>
+        <div><strong>Agregar figura</strong><br><small class="site-hint">Elige una foto; después le pones nombre y precio</small></div>
         <input type="file" accept="image/*" hidden onchange="createToppingFromPhoto(this)" />
       </label>
     </div>
