@@ -155,6 +155,12 @@ async function initSchema() {
       key TEXT PRIMARY KEY, data JSONB NOT NULL, updated_by TEXT,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    -- Foto de cada "Arma tu vela" pedida en el catálogo (el token evita que se adivine la dirección)
+    CREATE TABLE IF NOT EXISTS order_photos (
+      token TEXT PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE, data BYTEA NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE order_items ADD COLUMN IF NOT EXISTS photo TEXT;
     CREATE TABLE IF NOT EXISTS site_images (
       id SERIAL PRIMARY KEY, mime TEXT NOT NULL, data BYTEA NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

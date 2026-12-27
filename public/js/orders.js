@@ -214,7 +214,8 @@ async function openOrderDetail(id) {
           <div class="order-lines">
             ${o.items.map(it => `
               <div class="order-line">
-                <div><strong>${it.quantity} × ${escOrder(it.product_name)}</strong>${it.notes ? `<br><small>${escOrder(it.notes)}</small>` : ''}</div>
+                <div><strong>${it.quantity} × ${escOrder(it.product_name)}</strong>${it.notes ? `<br><small>${escOrder(it.notes)}</small>` : ''}
+                  ${it.photo ? `<a class="order-photo" href="${escOrder(it.photo)}" target="_blank" rel="noopener"><img src="${escOrder(it.photo)}" alt="Así la armó el cliente, vista desde arriba" loading="lazy"><small>Así la armó el cliente, vista desde arriba</small></a>` : ''}</div>
                 <div>${fmt(it.unit_price * it.quantity)}</div>
               </div>`).join('')}
           </div>`

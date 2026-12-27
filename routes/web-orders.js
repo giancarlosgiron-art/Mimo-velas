@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const pool = require('../db/database');
 const ruleta = require('./ruleta');
@@ -20,6 +21,22 @@ function tooMany(ip) {
 }
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+
+// Foto de "Arma tu vela": solo JPEG de verdad y de tamaño razonable; si no, el pedido sigue sin foto
+function leerFoto(v) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(typeof v === 'string' && v.length < 280_000 ? v : '');
+  const buf = m && Buffer.from(m[1], 'base64');
+  return buf && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? buf : null;
+}
+
+router.get('/foto/:token', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT data FROM order_photos WHERE token=$1', [req.params.token]);
+    if (!rows[0]) return res.status(404).end();
+    res.set({ 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=31536000, immutable' });
+    res.send(Buffer.from(rows[0].data));
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
 
 router.post('/', async (req, res) => {
   try {
@@ -51,7 +68,7 @@ router.post('/', async (req, res) => {
       const aromaNote = it.aroma ? `Aroma: ${clip(it.aroma, 60)}` : /Aromas:/.test(details) ? '' : 'Aroma a elección';
       // Paquetes de regalo: lo elegido viene en el detalle; no llevan "aroma a elección"
       const notes = [it.pack ? '' : aromaNote, details, gift && !/caja de regalo/i.test(details) ? '🎁 Con caja de regalo' : ''].filter(Boolean).join(' · ');
-      lines.push({ product_id: product ? product.id : null, name, qty, price, notes });
+      lines.push({ product_id: product ? product.id : null, name, qty, price, notes, foto: id === -1 && lines.filter(l => l.foto).length < 8 ? leerFoto(it.photo) : null });
     }
 
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
@@ -80,8 +97,17 @@ router.post('/', async (req, res) => {
     const orderId = rows[0].id;
     if (promo && !promo.primera) await pool.query('UPDATE ruleta_participantes SET canje_ref=$2 WHERE codigo=$1', [promo.codigo, `Pedido web #${orderId}`]);
     for (const l of lines) {
-      await pool.query('INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes) VALUES ($1,$2,$3,$4,$5,$6)',
-        [orderId, l.product_id, l.name, l.qty, l.price, l.notes]);
+      let photo = null;
+      if (l.foto) {
+        // La foto es un extra: si falla, el pedido entra igual
+        try {
+          const token = crypto.randomBytes(16).toString('hex');
+          await pool.query('INSERT INTO order_photos (token, order_id, data) VALUES ($1,$2,$3)', [token, orderId, l.foto]);
+          photo = `/api/web-orders/foto/${token}`;
+        } catch (e) { console.error('Foto del pedido:', e.message); }
+      }
+      await pool.query('INSERT INTO order_items (order_id,product_id,product_name,quantity,unit_price,notes,photo) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+        [orderId, l.product_id, l.name, l.qty, l.price, l.notes, photo]);
     }
     await pool.query('INSERT INTO notifications (type,title,message,link) VALUES ($1,$2,$3,$4)',
       ['info', `🛍️ Pedido web #${orderId}`, `${contact || 'Cliente del catálogo'} · ${lines.length} ${lines.length === 1 ? 'vela' : 'velas'}`, '/orders']);
