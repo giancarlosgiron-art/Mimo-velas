@@ -32,6 +32,14 @@ const SITE_SECTIONS = [
     { name: 'font_body',    type: 'font', label: 'Tipografía de textos',  options: BODY_FONTS },
     { name: 'motion', type: 'toggle', label: 'Animaciones y efectos en movimiento', hint: 'Cinta en movimiento, burbujas flotando, velas que rotan…' },
   ]},
+  { key: 'sin_filtro', title: 'Sin filtro', icon: '🔥', desc: 'La colección "sin filtro": un botón en la esquina de la portada que lleva a su propia página (tu-catálogo/sin-filtro), donde se arrastra el vidrio para leer cada frase. Tu portada de siempre no cambia. Abajo eliges qué velas se muestran, en qué orden pasan y cuál es el producto de cada una: al estar a la venta se ve su precio, su foto sin fondo (si tiene) y "La quiero" lleva a comprarla. Sin producto, el botón escribe por WhatsApp.', fields: [
+    { name: 'enabled', type: 'toggle', label: 'Mostrar la colección "sin filtro"', hint: 'Apagado: desaparecen el botón de la portada y la página.' },
+    { name: 'lanzamiento', type: 'toggle', label: 'Ya está a la venta', hint: 'Apagado = previa: los aromas van borrosos y el botón dice "Avísame". Encendido = se ven los aromas, las velas van pasando solas y el botón dice "La quiero".' },
+    { name: 'velas', type: 'group', fixed: true, titleField: 'frase', label: 'Velas de la colección', hint: 'Pasan en este orden: muévelas con las flechas.', subfields: [
+      { name: 'mostrar', type: 'toggle', label: 'Mostrar esta vela' },
+      { name: 'product_ids', type: 'products', label: 'Su producto en el catálogo' },
+    ]},
+  ]},
   { key: 'anio_nuevo', title: 'Año Nuevo', icon: '🎆', desc: 'Pon la página en modo Año Nuevo: el año gigante y fuegos artificiales en la portada, y un bloque donde el cliente elige su deseo y le mostramos una vela. Apágalo cuando pasen las fiestas; queda guardado para el próximo año.', fields: [
     { name: 'enabled', type: 'toggle', label: 'Modo Año Nuevo encendido', hint: 'Mientras esté encendido, no se muestran los adornos de Navidad.' },
     { name: 'anio', type: 'text', label: 'Año que comienza', hint: 'Ej: 2027. La cuenta regresiva va hasta el 1 de enero de ese año, hora de Chile.' },
@@ -407,10 +415,10 @@ function renderSiteField(f, value, path) {
       return `<div class="form-group site-full"><label class="form-label">${siteEsc(f.label)}</label>
         <div class="site-group">${(value || []).map((item, i) => `
           <div class="site-group-item">
-            <div class="site-group-head"><strong>${f.numbered ? String(i + 1).padStart(2, '0') : siteEsc(f.itemLabel) + ' ' + (i + 1)}</strong>${siteMoveButtons(path, i, value.length)}</div>
+            <div class="site-group-head"><strong>${f.titleField ? siteEsc(item[f.titleField]) : f.numbered ? String(i + 1).padStart(2, '0') : siteEsc(f.itemLabel) + ' ' + (i + 1)}</strong>${siteMoveButtons(path, i, value.length, f.fixed)}</div>
             ${f.subfields.map(sf => renderSiteField(sf, item[sf.name], `${path}.${i}.${sf.name}`)).join('')}
           </div>`).join('')}</div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick='addSiteItem("${path}", ${JSON.stringify(blank)})'>${siteEsc(f.addLabel || '+ Agregar')}</button></div>`;
+        ${f.fixed ? hint : `<button type="button" class="btn btn-secondary btn-sm" onclick='addSiteItem("${path}", ${JSON.stringify(blank)})'>${siteEsc(f.addLabel || '+ Agregar')}</button>`}</div>`;
     }
   }
   return '';
@@ -426,11 +434,11 @@ function addSiteProduct(path, selId) {
   renderSiteEditor();
 }
 
-function siteMoveButtons(path, i, total) {
+function siteMoveButtons(path, i, total, fixed) {
   return `<span class="site-move">
     <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Subir" ${i === 0 ? 'disabled' : ''} onclick="moveSiteItem('${path}', ${i}, -1)">↑</button>
     <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Bajar" ${i === total - 1 ? 'disabled' : ''} onclick="moveSiteItem('${path}', ${i}, 1)">↓</button>
-    <button type="button" class="btn btn-ghost btn-sm btn-icon" title="Quitar" onclick="removeSiteItem('${path}', ${i})">🗑️</button>
+    ${fixed ? '' : `<button type="button" class="btn btn-ghost btn-sm btn-icon" title="Quitar" onclick="removeSiteItem('${path}', ${i})">🗑️</button>`}
   </span>`;
 }
 

@@ -166,6 +166,25 @@ const DEFAULTS = {
       { deseo: 'Un deseo secreto', texto: 'El tuyo. No se lo cuentes a nadie.', product_ids: ['2'] },
     ],
   },
+  // Colección "sin filtro": entrada en la portada y página propia. Apagada = no aparece en ninguna parte
+  sin_filtro: {
+    enabled: false, lanzamiento: false,
+    // Las 12 velas, en el orden en que pasan. "vela" es su número en el catálogo (lib/sinFiltro.ts); "frase" es solo el título en el panel
+    velas: [
+      { vela: '1', frase: 'Para no volver con mi ex.', mostrar: true, product_ids: [] },
+      { vela: '5', frase: 'Para que me escriba primero.', mostrar: true, product_ids: [] },
+      { vela: '11', frase: 'Para renunciar mentalmente.', mostrar: true, product_ids: [] },
+      { vela: '10', frase: 'Para recordar que soy el premio.', mostrar: true, product_ids: [] },
+      { vela: '2', frase: 'Para atraer dinero y no problemas.', mostrar: true, product_ids: [] },
+      { vela: '3', frase: 'Para no mandar a nadie a la mierda.', mostrar: true, product_ids: [] },
+      { vela: '4', frase: 'Para dejar de sobrepensar.', mostrar: true, product_ids: [] },
+      { vela: '8', frase: 'Para manifestar un sugar daddy.', mostrar: true, product_ids: [] },
+      { vela: '6', frase: 'Para soportar a la gente.', mostrar: true, product_ids: [] },
+      { vela: '7', frase: 'Para cuando todo me importa un carajo.', mostrar: true, product_ids: [] },
+      { vela: '9', frase: 'Para limpiar las malas vibras.', mostrar: true, product_ids: [] },
+      { vela: '12', frase: 'Para tomar malas decisiones en paz.', mostrar: true, product_ids: [] },
+    ],
+  },
   pagos: {
     // Medios de pago que el cliente elige en el carrito (llegan al WhatsApp y al panel)
     enabled: true,
