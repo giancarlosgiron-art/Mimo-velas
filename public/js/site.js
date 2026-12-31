@@ -32,10 +32,10 @@ const SITE_SECTIONS = [
     { name: 'font_body',    type: 'font', label: 'Tipografía de textos',  options: BODY_FONTS },
     { name: 'motion', type: 'toggle', label: 'Animaciones y efectos en movimiento', hint: 'Cinta en movimiento, burbujas flotando, velas que rotan…' },
   ]},
-  { key: 'sin_filtro', title: 'Sin filtro', icon: '🔥', desc: 'La colección "sin filtro": un botón en la esquina de la portada que lleva a su propia página (tu-catálogo/sin-filtro), donde se arrastra el vidrio para leer cada frase. Tu portada de siempre no cambia. Abajo eliges qué velas se muestran, en qué orden pasan y cuál es el producto de cada una: al estar a la venta se ve su precio, su foto sin fondo (si tiene) y "La quiero" lleva a comprarla. Sin producto, el botón escribe por WhatsApp.', fields: [
-    { name: 'enabled', type: 'toggle', label: 'Mostrar la colección "sin filtro"', hint: 'Apagado: desaparecen el botón de la portada y la página.' },
-    { name: 'lanzamiento', type: 'toggle', label: 'Ya está a la venta', hint: 'Apagado = previa: los aromas van borrosos y el botón dice "Avísame". Encendido = se ven los aromas, las velas van pasando solas y el botón dice "La quiero".' },
-    { name: 'velas', type: 'group', fixed: true, titleField: 'frase', label: 'Velas de la colección', hint: 'Pasan en este orden: muévelas con las flechas.', subfields: [
+  { key: 'sin_filtro', title: 'Sin filtro', icon: '🔥', desc: 'La colección "sin filtro": una velita encendida en la esquina de la portada ("Descubre lo nuevo") que lleva a su propia página (tu-catálogo/sin-filtro). Tu portada de siempre no cambia. Abajo eliges qué velas se muestran, en qué orden pasan y cuál es el producto de cada una: al estar a la venta se ve su precio, su foto sin fondo (si tiene) y "La quiero" lleva a comprarla. Sin producto, el botón escribe por WhatsApp.', fields: [
+    { name: 'enabled', type: 'toggle', label: 'Mostrar la colección "sin filtro"', hint: 'Apagado: desaparecen la velita de la portada y la página.' },
+    { name: 'lanzamiento', type: 'toggle', label: 'Ya está a la venta', hint: 'Apagado = secreto: una vela que gira con las etiquetas y los nombres desenfocados, "Próximamente" y botón "Avísame". Encendido = se revelan las frases y los aromas, las velas van pasando solas y el botón dice "La quiero".' },
+    { name: 'velas', type: 'group', fixed: true, titleField: 'frase', label: 'Velas de la colección', hint: 'A la venta pasan en este orden: muévelas con las flechas. Mientras es secreto van numeradas de la 1 a la 12.', subfields: [
       { name: 'mostrar', type: 'toggle', label: 'Mostrar esta vela' },
       { name: 'product_ids', type: 'products', label: 'Su producto en el catálogo' },
     ]},
