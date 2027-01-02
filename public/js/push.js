@@ -24,16 +24,16 @@ async function renderPushBox() {
   let html;
   if (!Push.supported()) {
     html = Push.isIOS() && !Push.standalone()
-      ? `<div class="push-msg">📲 Para recibir avisos de pedidos en el iPhone: abre el panel desde el ícono de la <strong>pantalla de inicio</strong> (Compartir → “Agregar a inicio”).</div>`
+      ? `<div class="push-msg">Para recibir avisos de pedidos en el iPhone: abre el panel desde el ícono de la <strong>pantalla de inicio</strong> (Compartir → “Agregar a inicio”).</div>`
       : `<div class="push-msg">Este navegador no permite avisos.</div>`;
   } else if (Notification.permission === 'denied') {
-    html = `<div class="push-msg">🔕 Los avisos están bloqueados. Actívalos en <strong>Ajustes → Notificaciones → mimo Admin</strong>.</div>`;
+    html = `<div class="push-msg">Los avisos están bloqueados. Actívalos en <strong>Ajustes → Notificaciones → mimo Admin</strong>.</div>`;
   } else if (await Push.current()) {
-    html = `<div class="push-row"><span>🔔 Avisos de pedidos <strong>activados</strong> en este teléfono</span></div>
+    html = `<div class="push-row"><span>Avisos de pedidos <strong>activados</strong> en este teléfono</span></div>
       <div class="push-actions"><button class="btn btn-ghost btn-sm" onclick="pushTest()">Probar</button>
       <button class="btn btn-ghost btn-sm" onclick="pushOff()">Desactivar</button></div>`;
   } else {
-    html = `<button class="btn btn-primary btn-sm" style="width:100%" onclick="pushOn()">🔔 Avisarme de cada pedido en este teléfono</button>`;
+    html = `<button class="btn btn-primary btn-sm" style="width:100%" onclick="pushOn()">Avisarme de cada pedido en este teléfono</button>`;
   }
   box.innerHTML = html;
 }

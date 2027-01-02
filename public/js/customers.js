@@ -6,10 +6,10 @@ let editingCustomerId = null;
 const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CUSTOMER_FILTERS = [
   { key: 'all',      label: 'Todos' },
-  { key: 'vip',      label: '⭐ VIP' },
-  { key: 'birthday', label: '🎂 Cumpleaños del mes' },
-  { key: 'recompra', label: '🔁 Para recomprar' },
-  { key: 'inactive', label: '💤 Sin comprar hace 60+ días' },
+  { key: 'vip',      label: 'VIP' },
+  { key: 'birthday', label: 'Cumpleaños del mes' },
+  { key: 'recompra', label: 'Para recomprar' },
+  { key: 'inactive', label: 'Sin comprar hace 60+ días' },
 ];
 
 // Recompra: una vela dura más o menos 45–60 días. Entre 40 y 120 días desde su última compra
@@ -154,7 +154,7 @@ function renderCustomers(customers) {
     ${recompra.length ? `
       <div class="cust-recompra">
         <div class="cust-recompra-head">
-          <div><div class="cust-bdays-title" style="margin:0">🔁 Buen momento para que vuelvan a comprar</div>
+          <div><div class="cust-bdays-title" style="margin:0">Buen momento para que vuelvan a comprar</div>
           <small class="text-muted">Compraron hace ${RECOMPRA_MIN}–${RECOMPRA_MAX} días: su vela ya debe estar terminándose. "Escribir" abre WhatsApp con un mensaje listo y la saca de la lista por ${RECOMPRA_PAUSA} días.</small></div>
           ${customerFilter !== 'recompra' && recompra.length > 4 ? `<button class="btn btn-ghost btn-sm" onclick="setCustomerFilter('recompra')">Ver las ${recompra.length}</button>` : ''}
         </div>
@@ -163,7 +163,7 @@ function renderCustomers(customers) {
 
     ${bdays.length && customerFilter !== 'birthday' ? `
       <div class="cust-bdays">
-        <div class="cust-bdays-title">🎂 Cumpleaños de ${MONTHS[month]}</div>
+        <div class="cust-bdays-title">Cumpleaños de ${MONTHS[month]}</div>
         <div class="cust-bdays-list">
           ${bdays.map(c => {
             const d = birthdayParts(c).day;
@@ -196,10 +196,10 @@ function customerItem(c) {
           ${escCust(c.name)} ${c.is_vip ? '<span class="vip-star">⭐</span>' : ''}
         </div>
         <div class="customer-meta">
-          ${c.instagram ? `<span>📸 ${escCust(c.instagram)}</span>` : ''}
-          ${c.phone ? `<span>📱 ${escCust(c.phone)}</span>` : ''}
-          ${bd && isBirthdayMonth(c) ? `<span>🎂 ${bd.day} de ${MONTHS[bd.month]}</span>` : ''}
-          ${days !== null && days > 60 ? `<span style="color:var(--warning)">💤 Sin comprar hace ${days} días</span>` : ''}
+          ${c.instagram ? `<span>${escCust(c.instagram)}</span>` : ''}
+          ${c.phone ? `<span>${escCust(c.phone)}</span>` : ''}
+          ${bd && isBirthdayMonth(c) ? `<span>${bd.day} de ${MONTHS[bd.month]}</span>` : ''}
+          ${days !== null && days > 60 ? `<span style="color:var(--warning)">Sin comprar hace ${days} días</span>` : ''}
         </div>
         ${c.preferences ? `<div class="customer-prefs">${escCust(c.preferences)}</div>` : ''}
       </div>
@@ -304,9 +304,9 @@ async function openCustomerDetail(id) {
         </div>
         <div>
           <h3 style="font-size:1.1rem;font-weight:700">${escCust(c.name)}</h3>
-          ${c.instagram ? `<div style="color:var(--text-muted);font-size:0.85rem">📸 ${escCust(c.instagram)}</div>` : ''}
-          ${c.phone ? `<div style="color:var(--text-muted);font-size:0.85rem">📱 ${escCust(c.phone)}</div>` : ''}
-          ${wa ? `<a class="btn btn-secondary btn-sm cust-wa" style="margin-top:6px" href="${wa}" target="_blank" rel="noopener">💬 Escribir por WhatsApp</a>` : ''}
+          ${c.instagram ? `<div style="color:var(--text-muted);font-size:0.85rem">${escCust(c.instagram)}</div>` : ''}
+          ${c.phone ? `<div style="color:var(--text-muted);font-size:0.85rem">${escCust(c.phone)}</div>` : ''}
+          ${wa ? `<a class="btn btn-secondary btn-sm cust-wa" style="margin-top:6px" href="${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}
         </div>
         <div style="margin-left:auto;text-align:right">
           <div style="font-size:1.4rem;font-weight:700;color:var(--accent-light)">${fmt(c.total_spent)}</div>
@@ -315,15 +315,15 @@ async function openCustomerDetail(id) {
       </div>
 
       <div class="grid-2 mb-4">
-        ${c.birthday ? `<div class="report-card"><div class="stat-label">🎂 Cumpleaños</div><div style="margin-top:4px;font-weight:600">${fmtDate(c.birthday + 'T12:00:00')}</div></div>` : ''}
+        ${c.birthday ? `<div class="report-card"><div class="stat-label">Cumpleaños</div><div style="margin-top:4px;font-weight:600">${fmtDate(c.birthday + 'T12:00:00')}</div></div>` : ''}
         ${daysSince !== null ? `<div class="report-card ${daysSince > 30 ? 'border-warning' : ''}">
-          <div class="stat-label">🕐 Última compra o pedido</div>
+          <div class="stat-label">Última compra o pedido</div>
           <div style="margin-top:4px;font-weight:600;color:${daysSince > 30 ? 'var(--warning)' : 'var(--text-primary)'}">
             Hace ${daysSince} días
           </div>
         </div>` : ''}
-        ${c.preferences ? `<div class="report-card" style="grid-column:1/-1"><div class="stat-label">💫 Gustos</div><div style="margin-top:4px">${escCust(c.preferences)}</div></div>` : ''}
-        ${c.notes ? `<div class="report-card" style="grid-column:1/-1;background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.2)"><div class="stat-label">📝 Notas privadas</div><div style="margin-top:4px;white-space:pre-line">${escCust(c.notes)}</div></div>` : ''}
+        ${c.preferences ? `<div class="report-card" style="grid-column:1/-1"><div class="stat-label">Gustos</div><div style="margin-top:4px">${escCust(c.preferences)}</div></div>` : ''}
+        ${c.notes ? `<div class="report-card" style="grid-column:1/-1;background:rgba(245,158,11,0.05);border-color:rgba(245,158,11,0.2)"><div class="stat-label">Notas privadas</div><div style="margin-top:4px;white-space:pre-line">${escCust(c.notes)}</div></div>` : ''}
       </div>
 
       ${c.orders?.length ? `
@@ -359,9 +359,9 @@ async function openCustomerDetail(id) {
 
     document.getElementById('cd-footer').innerHTML = `
       <button class="btn btn-secondary" onclick="closeModal('customer-detail-modal')">Cerrar</button>
-      <button class="btn btn-secondary" onclick="closeModal('customer-detail-modal');openCustomerModal(${c.id})">✏️ Editar</button>
+      <button class="btn btn-secondary" onclick="closeModal('customer-detail-modal');openCustomerModal(${c.id})">Editar</button>
       <button class="btn btn-primary" onclick="closeModal('customer-detail-modal');navigate('sales');setTimeout(()=>{const sel=document.getElementById('pos-customer');if(sel)sel.value='${c.id}'},500)">
-        💳 Nueva venta
+        Nueva venta
       </button>
     `;
 

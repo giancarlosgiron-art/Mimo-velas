@@ -6,7 +6,8 @@ function escNotif(str) {
 }
 
 const App = {
-  currentPage: 'dashboard',
+  currentPage: '',
+  parte: '', // la parte abierta dentro de Taller o Mi página
   user: null,
   theme: localStorage.getItem('mimo_theme') || 'light',
   trackStock: false, // a pedido: el stock de velas es solo referencia (se cambia en Inventario)
@@ -15,38 +16,6 @@ const App = {
 async function loadStockMode() {
   try { const s = await API.get('/site'); App.trackStock = !!s.inventario?.track_stock; } catch {}
 }
-
-const PAGE_TITLES = {
-  dashboard: 'Dashboard',
-  inventory: 'Inventario',
-  sales: 'Nueva Venta',
-  customers: 'Clientes',
-  orders: 'Pedidos y Reservas',
-  reports: 'Reportes',
-  visitas: 'Visitas',
-  expenses: 'Gastos',
-  taller: 'Taller',
-  recetas: 'Recetas',
-  site: 'Mi página',
-  ruleta: 'Ruleta del bazar',
-  bazar: 'Bazar',
-};
-
-const HEADER_ACTIONS = {
-  dashboard: { text: '+ Nueva venta', page: 'sales' },
-  inventory: { text: '+ Producto', action: 'openProductModal' },
-  sales:     { text: '🧹 Limpiar', action: 'resetPOS' },
-  customers: { text: '+ Cliente', action: 'openCustomerModal' },
-  orders:    { text: '+ Pedido', action: 'openOrderModal' },
-  reports:   { text: '📊 Generar', action: 'loadReports' },
-  visitas:   { text: '↻ Actualizar', action: 'loadVisitas' },
-  expenses:  { text: '+ Registrar gasto', action: 'openExpenseModal' },
-  taller:    { text: '+ Insumo', action: 'openSupplyModal' },
-  recetas:   { text: '+ Nueva', action: 'recetasNew' },
-  site:      { text: 'Ver página ↗', action: 'openCatalogSite' },
-  ruleta:    { text: 'Abrir ruleta ↗', action: 'openRuletaPublica' },
-  bazar:     { text: '🧹 Vaciar venta', action: 'bzClear' },
-};
 
 // ── Init ──────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async () => {
@@ -108,17 +77,14 @@ async function showApp() {
   document.getElementById('user-name').textContent = App.user.name;
   document.getElementById('user-role').textContent = App.user.role === 'admin' ? 'Administrador' : 'Colaborador';
 
-  // Show menu btn on mobile
-  if (window.innerWidth <= 768) {
-    document.getElementById('menu-btn').style.display = 'flex';
-  }
-
   // Load initial page & notifications
   await loadStockMode();
   // Desde un aviso de pedido (?page=orders) se abre directo en Pedidos
-  const startPage = new URLSearchParams(location.search).get('page') === 'orders' ? 'orders' : 'dashboard';
-  if (startPage !== 'dashboard') history.replaceState(null, '', '/');
-  await Promise.all([navigate(startPage), loadNotifications()]);
+  const aviso = new URLSearchParams(location.search).get('page') === 'orders';
+  const startPage = aviso ? 'orders' : location.hash.slice(1) || 'dashboard';
+  if (aviso) history.replaceState(null, '', '/');
+  App.currentPage = '';
+  await Promise.all([navigate(buscarMenu(startPage) ? startPage : 'dashboard', { historial: false }), loadNotifications()]);
   if (typeof renderPushBox === 'function') renderPushBox();
 
   // Hide loading
@@ -131,64 +97,10 @@ async function showApp() {
 function logout() {
   localStorage.removeItem('mimo_token');
   App.user = null;
+  App.currentPage = '';
   showAuthScreen();
   toast('Sesión cerrada', 'info');
 }
-
-// ── Navigation ────────────────────────────────────
-async function navigate(page) {
-  if (!PAGE_TITLES[page]) return;
-  App.currentPage = page;
-
-  // Update sidebar
-  document.querySelectorAll('.nav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.page === page);
-  });
-  document.querySelectorAll('.mobile-nav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.page === page);
-  });
-
-  // Update header
-  document.getElementById('header-title').textContent = PAGE_TITLES[page];
-  const action = HEADER_ACTIONS[page];
-  const btn = document.getElementById('header-action-btn');
-  if (action) { btn.textContent = action.text; btn.style.display = ''; }
-  else btn.style.display = 'none';
-
-  // Show page
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + page)?.classList.add('active');
-
-  // Load page data
-  closeSidebar();
-  switch (page) {
-    case 'dashboard': await loadDashboard(); break;
-    case 'inventory': await loadInventory(); break;
-    case 'sales':     await initPOS(); break;
-    case 'customers': await loadCustomers(); break;
-    case 'orders':    await loadOrders(); break;
-    case 'reports':   await loadReports(); break;
-    case 'visitas':   await loadVisitas(); break;
-    case 'expenses':  await loadExpenses(); break;
-    case 'taller':    await loadTaller(); break;
-    case 'recetas':   await loadRecetas(); break;
-    case 'site':      await loadSite(); break;
-    case 'ruleta':    await loadRuleta(); break;
-    case 'bazar':     await loadBazar(); break;
-  }
-}
-
-function handleHeaderAction() {
-  const action = HEADER_ACTIONS[App.currentPage];
-  if (!action) return;
-  if (action.page) navigate(action.page);
-  else if (action.action && window[action.action]) window[action.action]();
-}
-
-// Wire up nav clicks
-document.querySelectorAll('[data-page]').forEach(el => {
-  el.addEventListener('click', () => navigate(el.dataset.page));
-});
 
 // ── Modals ────────────────────────────────────────
 function openModal(id) {
@@ -207,11 +119,10 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 
 // ── Toast ─────────────────────────────────────────
 function toast(message, type = 'success', duration = 3500) {
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.innerHTML = `<span>${icons[type] || '•'}</span><span style="flex:1">${message}</span>`;
+  el.innerHTML = `<span style="flex:1">${message}</span>`;
   container.appendChild(el);
   setTimeout(() => {
     el.style.animation = 'none';
@@ -225,10 +136,7 @@ function toast(message, type = 'success', duration = 3500) {
 // ── Theme ─────────────────────────────────────────
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', App.theme);
-  // Solo el ícono cambia (antes se reemplazaba todo el contenido, borrando el nombre del usuario)
-  document.querySelectorAll('.theme-icon').forEach(el => {
-    el.textContent = App.theme === 'dark' ? '☀️' : '🌙';
-  });
+  document.querySelectorAll('.tema-texto').forEach(el => { el.textContent = App.theme === 'dark' ? 'Modo claro' : 'Modo oscuro'; });
 }
 function toggleTheme() {
   App.theme = App.theme === 'dark' ? 'light' : 'dark';
@@ -240,12 +148,14 @@ function toggleTheme() {
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebar-overlay');
-  sidebar.classList.toggle('open');
-  overlay.classList.toggle('active');
+  const abierto = sidebar.classList.toggle('open');
+  overlay.classList.toggle('active', abierto);
+  document.body.classList.toggle('menu-abierto', abierto);
 }
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebar-overlay').classList.remove('active');
+  document.body.classList.remove('menu-abierto');
 }
 
 // ── Notifications ─────────────────────────────────
@@ -270,7 +180,7 @@ async function loadNotifications() {
     }
     const typeColors = { warning: '#f59e0b', danger: '#ef4444', success: '#22c55e', info: '#3b82f6' };
     list.innerHTML = notifications.map(n => `
-      <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="navigate('${(n.link||'/dashboard').replace('/','')}'||'dashboard');toggleNotifs()">
+      <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="navigate('${escNotif((n.link || '/dashboard').slice(1))}');toggleNotifs()">
         <div class="notif-dot-indicator" style="background:${typeColors[n.type]||'var(--accent)'}"></div>
         <div class="notif-content">
           <div class="notif-title">${escNotif(n.title)}</div>
@@ -280,13 +190,6 @@ async function loadNotifications() {
       </div>
     `).join('');
   } catch {}
-}
-
-function updateBadge(id, count) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = count;
-  el.classList.toggle('hidden', count === 0);
 }
 
 function toggleNotifs() {
@@ -338,7 +241,7 @@ function stockBadge(status, stock) {
   // A pedido: sin alarmas, solo se muestra lo que hay hecho
   if (!App.trackStock) return stock > 0 ? `<span class="badge badge-muted">${stock} hecha${stock !== 1 ? 's' : ''}</span>` : `<span class="badge badge-muted">A pedido</span>`;
   if (status === 'out_of_stock' || stock === 0) return `<span class="badge badge-danger">Agotado</span>`;
-  if (status === 'low_stock' || stock <= 5) return `<span class="badge badge-warning">⚠️ Stock bajo (${stock})</span>`;
+  if (status === 'low_stock' || stock <= 5) return `<span class="badge badge-warning">Stock bajo (${stock})</span>`;
   return `<span class="badge badge-success">${stock} disponibles</span>`;
 }
 
@@ -358,7 +261,7 @@ function orderStatusBadge(status) {
     confirmed: '<span class="badge badge-info">Confirmado</span>',
     paid: '<span class="badge badge-success">Pagado</span>',
     shipped: '<span class="badge badge-accent">Enviado</span>',
-    delivered: '<span class="badge badge-success">✓ Entregado</span>',
+    delivered: '<span class="badge badge-success">Entregado</span>',
     cancelled: '<span class="badge badge-danger">Cancelado</span>',
   };
   return map[status] || `<span class="badge badge-muted">${status}</span>`;
@@ -379,10 +282,4 @@ document.addEventListener('keydown', e => {
     document.getElementById('notif-panel').classList.remove('open');
     closeSidebar();
   }
-});
-
-// Responsive
-window.addEventListener('resize', () => {
-  const btn = document.getElementById('menu-btn');
-  if (btn) btn.style.display = window.innerWidth <= 768 ? 'flex' : 'none';
 });

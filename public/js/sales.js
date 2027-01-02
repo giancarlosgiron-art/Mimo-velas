@@ -29,7 +29,7 @@ function renderPOS() {
           ${posProducts.map(p => posProductCard(p)).join('')}
         </div>
         <div style="margin-top:16px;padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg)">
-          <div style="font-size:0.82rem;font-weight:600;color:var(--text-muted);margin-bottom:10px">➕ Producto libre (sin inventario)</div>
+          <div style="font-size:0.82rem;font-weight:600;color:var(--text-muted);margin-bottom:10px">Producto libre (sin inventario)</div>
           <div class="form-row">
             <div class="form-group" style="margin:0">
               <input type="text" class="form-control" id="free-product-name" placeholder="Descripción del producto" />
@@ -45,7 +45,7 @@ function renderPOS() {
       <!-- Checkout Panel -->
       <div class="pos-checkout">
         <div class="pos-checkout-header">
-          <div style="font-weight:700;font-size:0.95rem">🛒 Carrito</div>
+          <div style="font-weight:700;font-size:0.95rem">Carrito</div>
           <div style="font-size:0.78rem;color:var(--text-muted)" id="cart-count">0 productos</div>
         </div>
 
@@ -354,7 +354,7 @@ async function showSalesHistory() {
                   <td>
                     <button class="btn btn-ghost btn-sm" style="color:var(--danger);font-size:0.75rem"
                       onclick="confirmDeleteSale(${s.id}, '${(s.customer_name || 'Ocasional').replace(/'/g, "\\'")}', '${fmt(s.total)}')">
-                      🗑️ Anular
+                      Anular
                     </button>
                   </td>
                 </tr>`).join('')}

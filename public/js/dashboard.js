@@ -21,7 +21,7 @@ async function loadDashboard() {
     dashMonth = f.month;
     renderDashboard(f, lowStock, recent);
   } catch (err) {
-    toast('Error cargando dashboard: ' + err.message, 'error');
+    toast('Error cargando el mes: ' + err.message, 'error');
   }
 }
 
@@ -63,9 +63,9 @@ function renderDashboard(f, lowStock, recent) {
       <div class="stat-card"><div class="stat-label">Ganancia por vela</div><div class="stat-value">${fmt(c.units ? c.profit / c.units : 0)}</div><div class="stat-change neutral">promedio</div></div>
     </div>
 
-    <div class="dash-grid">
+    <div>
       <div class="card">
-        <div class="card-header"><div><div class="card-title">🎯 Meta del mes</div><div class="card-subtitle">${f.goal ? `Meta: ${fmt(f.goal)} en ventas` : 'Ponte una meta de ventas para el mes'}</div></div>
+        <div class="card-header"><div><div class="card-title">Meta del mes</div><div class="card-subtitle">${f.goal ? `Meta: ${fmt(f.goal)} en ventas` : 'Ponte una meta de ventas para el mes'}</div></div>
           <button class="btn btn-ghost btn-sm" onclick="editGoal(${f.goal})">${f.goal ? 'Cambiar' : 'Definir meta'}</button></div>
         <div class="card-body">
           ${f.goal ? `
@@ -76,19 +76,6 @@ function renderDashboard(f, lowStock, recent) {
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><div class="card-title">⏳ Pedidos por seguir</div><a href="#" onclick="navigate('orders')" class="btn btn-ghost btn-sm">Pedidos</a></div>
-        <div>
-          ${f.followUp.length ? f.followUp.map(o => {
-            const wa = typeof waCustomerLink === 'function' ? waCustomerLink(o.phone, `¡Hola${o.name ? ' ' + o.name.split(' ')[0] : ''}! Te escribimos de mimo por tu pedido 🕯️`) : '';
-            const days = Math.floor((Date.now() - new Date(o.created_at)) / 86400000);
-            return `<div class="dash-row">
-              <div><strong>#${o.id} ${escDash(o.name || 'Sin nombre')}</strong><br><small>Pendiente hace ${days} días · ${fmt(o.total)}</small></div>
-              ${wa ? `<a class="btn btn-secondary btn-sm" href="${wa}" target="_blank" rel="noopener">💬 Escribir</a>` : `<button class="btn btn-ghost btn-sm" onclick="navigate('orders');setTimeout(()=>openOrderDetail(${o.id}),400)">Ver</button>`}
-            </div>`;
-          }).join('') : '<p class="dash-note" style="padding:0 18px 16px">✅ Ningún pedido pendiente hace más de 2 días.</p>'}
-        </div>
-      </div>
     </div>
 
     <div class="card mt-4">
@@ -97,7 +84,7 @@ function renderDashboard(f, lowStock, recent) {
     </div>
 
     <div class="card mt-4">
-      <div class="card-header"><div><div class="card-title">🕯️ Rentabilidad por vela</div><div class="card-subtitle">Lo que te dejó cada vela este mes</div></div></div>
+      <div class="card-header"><div><div class="card-title">Rentabilidad por vela</div><div class="card-subtitle">Lo que te dejó cada vela este mes</div></div></div>
       ${f.products.length ? `
       <div class="table-wrap"><table>
         <thead><tr><th>Vela</th><th>Vendidas</th><th>Ventas</th><th>Costo</th><th>Ganancia</th><th>Rentabilidad</th></tr></thead>
@@ -113,17 +100,17 @@ function renderDashboard(f, lowStock, recent) {
 
     ${f.noCost.length ? `
     <div class="alert alert-warning mt-4" style="display:block">
-      <strong>⚠️ ${f.noCost.length} ${f.noCost.length === 1 ? 'vela no tiene' : 'velas no tienen'} costo cargado</strong> — su ganancia sale inflada. Ponle el costo en Inventario:
+      <strong>${f.noCost.length} ${f.noCost.length === 1 ? 'vela no tiene' : 'velas no tienen'} costo cargado</strong> — su ganancia sale inflada. Ponles el costo en Velas:
       <div class="dash-chips">${f.noCost.map(pr => `<button class="cust-chip" onclick="navigate('inventory');setTimeout(()=>openProductModal(${pr.id}),400)">${escDash(pr.name)}</button>`).join('')}</div>
     </div>` : ''}
 
     <div class="${App.trackStock ? 'grid-2' : ''} mt-4">
       ${App.trackStock ? `<div class="card">
-        <div class="card-header"><div class="card-title">⚠️ Stock bajo</div><a href="#" onclick="navigate('inventory')" class="btn btn-ghost btn-sm">Inventario</a></div>
+        <div class="card-header"><div class="card-title">Stock bajo</div><a href="#" onclick="navigate('inventory')" class="btn btn-ghost btn-sm">Ver velas</a></div>
         <div id="low-stock-list"></div>
       </div>` : ''}
       <div class="card">
-        <div class="card-header"><div class="card-title">🕐 Últimas ventas</div><a href="#" onclick="navigate('sales')" class="btn btn-ghost btn-sm">Ver todo</a></div>
+        <div class="card-header"><div class="card-title">Últimas ventas</div><a href="#" onclick="navigate('sales')" class="btn btn-ghost btn-sm">Ver todo</a></div>
         <div id="recent-sales-list"></div>
       </div>
     </div>
@@ -139,7 +126,7 @@ async function editGoal(current) {
   try {
     await API.dashGoal(parseInt(String(v).replace(/\D/g, '')) || 0);
     toast('Meta guardada ✓', 'success');
-    loadDashboard();
+    navigate(App.currentPage);
   } catch (err) { toast(err.message, 'error'); }
 }
 
@@ -184,7 +171,7 @@ function renderRecentSales(sales) {
 function renderLowStock(products) {
   const el = document.getElementById('low-stock-list');
   if (!el) return;
-  if (!products.length) { el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">✅ Todo el stock está bien</div>'; return; }
+  if (!products.length) { el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">Todo el stock está bien</div>'; return; }
   el.innerHTML = products.map(p => `
     <div class="dash-row">
       <div style="min-width:0"><strong>${escDash(p.name)}</strong><br><small>${escDash(p.category || 'Sin categoría')}</small></div>

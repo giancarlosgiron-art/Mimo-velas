@@ -16,6 +16,7 @@ async function loadOrders(status = currentOrderFilter) {
   try {
     const orders = await API.orders(status === 'history' ? { view: 'history' } : status ? { status, view: 'active' } : { view: 'active' });
     renderOrders(orders);
+    if (App.currentPage === 'dashboard') loadHoy(); // se abrió el pedido desde Hoy
   } catch (err) {
     toast('Error cargando pedidos: ' + err.message, 'error');
   }
@@ -65,9 +66,9 @@ function renderOrders(orders) {
       ${orderSelectMode ? `
         <label class="order-select-all"><input type="checkbox" ${orders.length && orders.every(o => selectedOrders.has(o.id)) ? 'checked' : ''} onchange="toggleAllOrders(this.checked)" /> Todos</label>
         <span class="order-select-count">${selectedOrders.size} seleccionado${selectedOrders.size === 1 ? '' : 's'}</span>
-        <button class="btn btn-danger btn-sm" ${selectedOrders.size ? '' : 'disabled'} onclick="deleteSelectedOrders()">🗑️ Eliminar seleccionados</button>
+        <button class="btn btn-danger btn-sm" ${selectedOrders.size ? '' : 'disabled'} onclick="deleteSelectedOrders()">Eliminar seleccionados</button>
         <button class="btn btn-ghost btn-sm" onclick="setOrderSelectMode(false)">Cancelar</button>
-      ` : `<button class="btn btn-secondary btn-sm" onclick="setOrderSelectMode(true)">☑️ Seleccionar varios</button>`}
+      ` : `<button class="btn btn-secondary btn-sm" onclick="setOrderSelectMode(true)">Seleccionar varios</button>`}
     </div>
     <div>${orders.map(o => orderItem(o)).join('')}</div>
   `;
@@ -105,7 +106,7 @@ async function deleteSelectedOrders() {
 }
 
 function orderItem(o) {
-  const typeLabels = { reservation: '📌 Reserva', layaway: '🏷️ Apartado', custom_order: '✂️ Pedido personalizado', web: '🛍️ Pedido web (catálogo)' };
+  const typeLabels = { reservation: 'Reserva', layaway: 'Apartado', custom_order: 'Pedido personalizado', web: 'Pedido de la página' };
   const balance = o.status === 'delivered' ? 0 : (o.total || 0) - (o.deposit || 0);   // entregado = venta pagada
 
   return `
@@ -114,7 +115,7 @@ function orderItem(o) {
         ${orderSelectMode ? `<input type="checkbox" class="order-check" ${selectedOrders.has(o.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleOrderSelected(${o.id}, this.checked)" />` : ''}
         <div style="flex:1;min-width:0">
           <div class="order-id">Pedido #${o.id} — ${escOrder(o.customer_name || o.contact_name || 'Sin cliente')}</div>
-          <div class="order-type">${o.sale_id ? `<span class="badge badge-success" style="margin-right:6px">✓ Venta #${o.sale_id}</span>` : ''}${typeLabels[o.type] || o.type}${o.payment_method ? ` · 💳 ${escOrder(o.payment_method)}` : ''}${!o.customer_id && o.contact_phone ? ` · 📱 ${escOrder(o.contact_phone)}` : ''}</div>
+          <div class="order-type">${o.sale_id ? `<span class="badge badge-success" style="margin-right:6px">Venta #${o.sale_id}</span>` : ''}${typeLabels[o.type] || o.type}${o.payment_method ? ` · 💳 ${escOrder(o.payment_method)}` : ''}${!o.customer_id && o.contact_phone ? ` · 📱 ${escOrder(o.contact_phone)}` : ''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           ${orderStatusBadge(o.status)}
@@ -127,7 +128,7 @@ function orderItem(o) {
       ${o.description ? `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px;white-space:pre-line">${escOrder(o.description)}</div>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
         <div style="font-size:0.75rem;color:var(--text-muted)">
-          📅 ${o.due_date ? `Entrega: ${fmtDate(o.due_date)}` : `Creado: ${fmtDate(o.created_at)}`}
+          ${o.due_date ? `Entrega: ${fmtDate(o.due_date)}` : `Creado: ${fmtDate(o.created_at)}`}
           ${balance > 0 ? ` • <span style="color:var(--warning)">Balance: ${fmt(balance)}</span>` : ''}
         </div>
         <div class="order-progress" style="width:120px">${orderProgressDots(o.status)}</div>
@@ -188,21 +189,21 @@ async function saveOrder() {
 async function openOrderDetail(id) {
   try {
     const o = await API.order(id);
-    const typeLabels = { reservation: '📌 Reserva', layaway: '🏷️ Apartado', custom_order: '✂️ Pedido personalizado', web: '🛍️ Pedido web (catálogo)' };
+    const typeLabels = { reservation: 'Reserva', layaway: 'Apartado', custom_order: 'Pedido personalizado', web: 'Pedido de la página' };
     const balance = o.status === 'delivered' ? 0 : (o.total || 0) - (o.deposit || 0);   // entregado = venta pagada
 
     document.getElementById('od-title').textContent = `Pedido #${o.id}`;
     document.getElementById('od-body').innerHTML = `
       <div class="grid-2 mb-4">
         <div><div class="stat-label">Cliente</div><div style="font-weight:600;margin-top:4px">${escOrder(o.customer_name || o.contact_name || '—')}</div>
-          ${(o.customer_phone || o.contact_phone) ? `<div style="font-size:0.78rem;color:var(--text-muted)">📱 ${escOrder(o.customer_phone || o.contact_phone)}
-            ${typeof waCustomerLink === 'function' && waCustomerLink(o.customer_phone || o.contact_phone) ? `<a class="btn btn-ghost btn-sm" href="${waCustomerLink(o.customer_phone || o.contact_phone, `¡Hola${o.contact_name ? ' ' + o.contact_name.split(' ')[0] : ''}! Te escribimos de mimo por tu pedido 🕯️`)}" target="_blank" rel="noopener">💬 Escribirle</a>` : ''}</div>` : ''}
-          ${o.payment_method ? `<div style="font-size:0.78rem;color:var(--text-muted)">💳 Pago: ${escOrder(o.payment_method)}</div>` : ''}
-          ${o.customer_ig ? `<div style="font-size:0.78rem;color:var(--text-muted)">📸 ${escOrder(o.customer_ig)}</div>` : ''}
+          ${(o.customer_phone || o.contact_phone) ? `<div style="font-size:0.78rem;color:var(--text-muted)">${escOrder(o.customer_phone || o.contact_phone)}
+            ${typeof waCustomerLink === 'function' && waCustomerLink(o.customer_phone || o.contact_phone) ? `<a class="btn btn-ghost btn-sm" href="${waCustomerLink(o.customer_phone || o.contact_phone, `¡Hola${o.contact_name ? ' ' + o.contact_name.split(' ')[0] : ''}! Te escribimos de mimo por tu pedido 🕯️`)}" target="_blank" rel="noopener">Escribirle</a>` : ''}</div>` : ''}
+          ${o.payment_method ? `<div style="font-size:0.78rem;color:var(--text-muted)">Pago: ${escOrder(o.payment_method)}</div>` : ''}
+          ${o.customer_ig ? `<div style="font-size:0.78rem;color:var(--text-muted)">${escOrder(o.customer_ig)}</div>` : ''}
           ${o.customer_id
-            ? `<button class="btn btn-ghost btn-sm" style="margin-top:6px;padding-left:0" onclick="closeModal('order-detail-modal');openCustomerDetail(${o.customer_id})">👤 Ver ficha del cliente</button>`
+            ? `<button class="btn btn-ghost btn-sm" style="margin-top:6px;padding-left:0" onclick="closeModal('order-detail-modal');openCustomerDetail(${o.customer_id})">Ver ficha del cliente</button>`
             : `<div id="od-link-customer" style="margin-top:8px">
-                <button class="btn btn-secondary btn-sm" onclick="showOrderCustomerForm(${o.id}, ${escOrder(JSON.stringify(o.contact_name || ''))}, ${escOrder(JSON.stringify(o.contact_phone || ''))})">👤 Guardar como cliente</button>
+                <button class="btn btn-secondary btn-sm" onclick="showOrderCustomerForm(${o.id}, ${escOrder(JSON.stringify(o.contact_name || ''))}, ${escOrder(JSON.stringify(o.contact_phone || ''))})">Guardar como cliente</button>
               </div>`}
         </div>
         <div><div class="stat-label">Estado</div><div style="margin-top:4px">${orderStatusBadge(o.status)}</div></div>
@@ -220,17 +221,17 @@ async function openOrderDetail(id) {
               </div>`).join('')}
           </div>`
           : (o.description ? `<p style="color:var(--text-secondary);font-size:0.875rem;white-space:pre-line">${escOrder(o.description)}</p>` : '')}
-        ${o.notes ? `<p style="color:var(--text-muted);font-size:0.82rem;margin-top:6px;font-style:italic">💬 ${escOrder(o.notes)}</p>` : ''}
+        ${o.notes ? `<p style="color:var(--text-muted);font-size:0.82rem;margin-top:6px;font-style:italic">${escOrder(o.notes)}</p>` : ''}
       </div>
 
       <div class="grid-2 mb-4">
         <div class="report-card"><div class="stat-label">Total</div><div class="stat-value" style="font-size:1.4rem;color:var(--accent-light)">${fmt(o.total)}</div></div>
         <div class="report-card"><div class="stat-label">Abono recibido</div><div class="stat-value" style="font-size:1.4rem;color:var(--success)">${fmt(o.deposit)}</div>
-          ${balance > 0 ? `<div class="text-warning text-sm">Balance: ${fmt(balance)}</div>` : '<div class="text-success text-sm">✓ Pagado completo</div>'}
+          ${balance > 0 ? `<div class="text-warning text-sm">Balance: ${fmt(balance)}</div>` : '<div class="text-success text-sm">Pagado completo</div>'}
         </div>
       </div>
 
-      ${o.due_date ? `<div class="alert alert-info">📅 Fecha de entrega: <strong>${fmtDate(o.due_date)}</strong></div>` : ''}
+      ${o.due_date ? `<div class="alert alert-info">Fecha de entrega: <strong>${fmtDate(o.due_date)}</strong></div>` : ''}
 
       <div class="divider"></div>
       <div style="margin-bottom:12px">
@@ -244,8 +245,8 @@ async function openOrderDetail(id) {
     `;
 
     document.getElementById('od-footer').innerHTML = `
-      <button class="btn btn-primary btn-sm" onclick="editOrder(${o.id})">✏️ Editar</button>
-      <button class="btn btn-danger btn-sm" onclick="confirmDeleteOrder(${o.id})">🗑️ Eliminar</button>
+      <button class="btn btn-primary btn-sm" onclick="editOrder(${o.id})">Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="confirmDeleteOrder(${o.id})">Eliminar</button>
       <button class="btn btn-secondary" onclick="closeModal('order-detail-modal')">Cerrar</button>
     `;
 
@@ -346,7 +347,7 @@ async function editOrder(id) {
         <textarea class="form-control" id="ed-notes" rows="2">${o.notes||''}</textarea></div>
     `;
     document.getElementById('od-footer').innerHTML = `
-      <button class="btn btn-primary btn-sm" onclick="saveOrderEdit(${o.id})">💾 Guardar cambios</button>
+      <button class="btn btn-primary btn-sm" onclick="saveOrderEdit(${o.id})">Guardar cambios</button>
       <button class="btn btn-secondary" onclick="openOrderDetail(${o.id})">Cancelar</button>
     `;
   } catch(err) { toast(err.message, 'error'); }

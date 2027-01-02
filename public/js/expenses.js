@@ -11,6 +11,7 @@ async function loadExpenses() {
   try {
     const { expenses, monthTotal, byCategory } = await API.expenses();
     renderExpenses(expenses, monthTotal, byCategory);
+    if (App.currentPage === 'dashboard') loadHoy(); // gasto anotado desde Hoy
   } catch (err) {
     toast('Error cargando gastos: ' + err.message, 'error');
   }

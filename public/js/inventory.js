@@ -594,105 +594,14 @@ function openProductDetail(id) {
   openProductModal(id);
 }
 
-async function openCategoryModal() {
-  await renderCategoryList();
-  document.getElementById('cat-name').value = '';
-  document.getElementById('cat-icon').value = '🕯️';
-  document.getElementById('cat-color').value = '#62121D';
-  document.getElementById('cat-editing-id').value = '';
-  document.getElementById('cat-save-btn').textContent = '+ Agregar';
-  document.getElementById('cat-cancel-btn').style.display = 'none';
-  openModal('category-modal');
-}
-
-async function renderCategoryList() {
-  const cats = await API.categories();
-  const el = document.getElementById('cat-list');
-  if (!cats.length) {
-    el.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px">Sin categorías. Agrega una arriba.</p>';
-    return;
-  }
-  el.innerHTML = cats.map(c => `
-    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px">
-      <span style="font-size:1.3rem">${c.icon}</span>
-      <span style="flex:1;font-weight:600;color:${c.color}">${c.name}</span>
-      <div style="width:18px;height:18px;border-radius:50%;background:${c.color};border:2px solid var(--border);flex-shrink:0"></div>
-      <button class="btn btn-ghost btn-sm btn-icon" onclick="editCategory(${c.id},'${c.name.replace(/'/g,"\\'")}','${c.icon}','${c.color}')" title="Editar">✏️</button>
-      <button class="btn btn-ghost btn-sm btn-icon" onclick="confirmDeleteCategory(${c.id},'${c.name.replace(/'/g,"\\'")}')" title="Eliminar">🗑️</button>
-    </div>
-  `).join('');
-}
-
-function editCategory(id, name, icon, color) {
-  document.getElementById('cat-editing-id').value = id;
-  document.getElementById('cat-name').value = name;
-  document.getElementById('cat-icon').value = icon;
-  document.getElementById('cat-color').value = color;
-  document.getElementById('cat-save-btn').textContent = 'Guardar cambios';
-  document.getElementById('cat-cancel-btn').style.display = '';
-  document.getElementById('cat-name').focus();
-}
-
-function cancelCategoryEdit() {
-  document.getElementById('cat-editing-id').value = '';
-  document.getElementById('cat-name').value = '';
-  document.getElementById('cat-icon').value = '🕯️';
-  document.getElementById('cat-color').value = '#62121D';
-  document.getElementById('cat-save-btn').textContent = '+ Agregar';
-  document.getElementById('cat-cancel-btn').style.display = 'none';
-}
-
-async function saveCategory() {
-  const name = document.getElementById('cat-name').value.trim();
-  if (!name) { toast('El nombre es requerido', 'warning'); return; }
-  const icon = document.getElementById('cat-icon').value.trim() || '📦';
-  const color = document.getElementById('cat-color').value;
-  const editId = document.getElementById('cat-editing-id').value;
-
-  try {
-    if (editId) {
-      await API.updateCategory(editId, { name, icon, color });
-      toast('Categoría actualizada ✓', 'success');
-    } else {
-      await API.createCategory({ name, icon, color });
-      toast(`Categoría "${name}" creada ✓`, 'success');
-    }
-    cancelCategoryEdit();
-    await renderCategoryList();
-    // Refresh dropdowns in product modal
-    const sel = document.getElementById('pm-category');
-    if (sel) {
-      const cats = await API.categories();
-      const currentVal = sel.value;
-      sel.innerHTML = '<option value="">Sin categoría</option>' + cats.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
-      sel.value = currentVal;
-    }
-  } catch (err) {
-    toast(err.message, 'error');
-  }
-}
-
-async function confirmDeleteCategory(id, name) {
-  if (!confirm(`¿Eliminar la categoría "${name}"?\nLos productos de esta categoría quedarán sin categoría.`)) return;
-  try {
-    await API.deleteCategory(id);
-    toast(`Categoría "${name}" eliminada`, 'info');
-    await renderCategoryList();
-    await loadInventory(); // refresh product list
-  } catch (err) {
-    toast(err.message, 'error');
-  }
-}
-
 // ── Aromas ────────────────────────────────────────
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
-async function openAromaModal() {
+async function loadAromas() {
   resetAromaForm();
-  await renderAromaList();
-  openModal('aroma-modal');
+  try { await renderAromaList(); } catch (err) { toast(err.message, 'error'); }
 }
 
 async function renderAromaList() {
@@ -706,8 +615,8 @@ async function renderAromaList() {
     <div style="display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--border)">
       <span style="font-size:0.7rem;font-weight:800;color:var(--text-muted);width:20px">${String(i + 1).padStart(2, '0')}</span>
       <span style="flex:1;font-family:var(--font-display);font-weight:600;font-size:1.05rem">${escapeHtml(a.name)}</span>
-      <button class="btn btn-ghost btn-sm btn-icon" data-id="${a.id}" data-name="${escapeHtml(a.name)}" onclick="editAroma(this.dataset.id, this.dataset.name)" title="Editar">✏️</button>
-      <button class="btn btn-ghost btn-sm btn-icon" data-id="${a.id}" data-name="${escapeHtml(a.name)}" onclick="deleteAroma(this.dataset.id, this.dataset.name)" title="Eliminar">🗑️</button>
+      <button class="btn btn-ghost btn-sm btn-icon" data-id="${a.id}" data-name="${escapeHtml(a.name)}" onclick="editAroma(this.dataset.id, this.dataset.name)" >Editar</button>
+      <button class="btn btn-ghost btn-sm btn-icon" data-id="${a.id}" data-name="${escapeHtml(a.name)}" onclick="deleteAroma(this.dataset.id, this.dataset.name)">Quitar</button>
     </div>
   `).join('');
 }
@@ -723,7 +632,7 @@ function editAroma(id, name) {
 function resetAromaForm() {
   document.getElementById('aroma-editing-id').value = '';
   document.getElementById('aroma-name').value = '';
-  document.getElementById('aroma-save-btn').textContent = '+ Agregar';
+  document.getElementById('aroma-save-btn').textContent = 'Agregar';
   document.getElementById('aroma-cancel-btn').style.display = 'none';
 }
 

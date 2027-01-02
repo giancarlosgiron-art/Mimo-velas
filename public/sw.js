@@ -1,9 +1,12 @@
-const CACHE_NAME = 'mimo-admin-v4';
+const CACHE_NAME = 'mimo-admin-v5';
 
 // App shell assets to cache on install
 const APP_SHELL = [
   '/',
   '/css/style.css',
+  '/css/panel.css',
+  '/js/menu.js',
+  '/js/hoy.js',
   '/js/api.js',
   '/js/dashboard.js',
   '/js/inventory.js',

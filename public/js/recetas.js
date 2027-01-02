@@ -59,7 +59,6 @@ function renderSheets() {
       <p class="text-muted text-sm">${type === 'molde'
         ? 'Para wax melts y piezas de molde: cuánta cera lleva la tanda, cuántas piezas salen y con qué aroma.'
         : 'La ficha de cada vela: cera, mecha, envase, pegatina, decoraciones y esencia.'}</p>
-      <button class="btn btn-primary" onclick="openSheetModal(null,'${type}')">+ Nueva receta de ${noun}</button>
     </div>
     ${list.length ? `<div class="rc-grid">${list.map(sheetCard).join('')}</div>` : `
       <div class="card"><div class="empty-state">
@@ -315,7 +314,6 @@ function renderBlends() {
 
     <div class="rc-head" style="margin-top:20px">
       <div class="tl-section-title" style="margin:0">Tus mezclas <small class="text-muted">(${Rc.blends.length})</small></div>
-      <button class="btn btn-primary" onclick="openBlendModal()">+ Nueva mezcla</button>
     </div>
     <div class="rc-blends">${Rc.blends.map(b => `
       <div class="card rc-blend ${b.id === Rc.calcBlend ? 'active' : ''}">
@@ -493,7 +491,7 @@ async function bazarGuide() {
     const blendCards = Rc.blends.map(b => {
       const parts = [...(b.parts || [])].sort((x, y) => y.pct - x.pct).map(p => esc(p.aroma));
       const velas = prods.filter(p => String(sheetFor(p)?.blend_id || '') === String(b.id)).map(p => esc(p.name));
-      return `<div class="bl"><div class="bn">🌸 ${esc(b.name)}</div>
+      return `<div class="bl"><div class="bn">${esc(b.name)}</div>
         <div class="bp">${parts.join(' <span>+</span> ') || '—'}</div>
         ${b.description ? `<p>${esc(b.description)}</p>` : ''}
         ${velas.length ? `<div class="bv">Lo llevan: ${velas.join(', ')}</div>` : ''}</div>`;
@@ -531,7 +529,7 @@ async function bazarGuide() {
   @media (max-width:560px){.grid{grid-template-columns:1fr}.page{padding:20px 16px}}
   @media print{.bar{display:none}.page{padding:0 4px}@page{margin:14mm}}
 </style></head><body>
-<div class="bar"><button onclick="print()">🖨️ Imprimir o guardar PDF</button></div>
+<div class="bar"><button onclick="print()">Imprimir o guardar PDF</button></div>
 <div class="page">
   <header><h1>mimo · <em>precios</em></h1><small>Bazar · ${esc(hoy)}</small></header>
   ${priceRows || '<p>No hay velas con precio.</p>'}

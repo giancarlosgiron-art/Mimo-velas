@@ -72,7 +72,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
     <div class="grid-2 mb-4">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📊 Ventas diarias (30 días)</div>
+          <div class="card-title">Ventas diarias (30 días)</div>
         </div>
         <div class="card-body">
           <div class="chart-container" style="height:200px"><canvas id="report-chart"></canvas></div>
@@ -81,7 +81,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
 
       <!-- Payment Methods -->
       <div class="card">
-        <div class="card-header"><div class="card-title">💳 Métodos de pago</div></div>
+        <div class="card-header"><div class="card-title">Métodos de pago</div></div>
         <div class="card-body">
           ${summary.by_payment?.length ? `
             ${summary.by_payment.map(m => {
@@ -108,7 +108,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
     <!-- By Category & Product -->
     <div class="grid-2 mb-4">
       <div class="card">
-        <div class="card-header"><div class="card-title">📂 Ventas por categoría</div></div>
+        <div class="card-header"><div class="card-title">Ventas por categoría</div></div>
         <div class="card-body">
           ${byCategory.length ? byCategory.map(c => `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">
@@ -125,7 +125,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
       </div>
 
       <div class="card">
-        <div class="card-header"><div class="card-title">🏆 Top productos</div></div>
+        <div class="card-header"><div class="card-title">Top productos</div></div>
         <div class="card-body">
           ${byProduct.length ? byProduct.map((p, i) => `
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
@@ -144,7 +144,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">⚠️ Clientes inactivos (30+ días)</div>
+          <div class="card-title">Clientes inactivos (30+ días)</div>
           <span class="badge badge-warning">${inactive.length}</span>
         </div>
         <div class="card-body" style="padding:0">
@@ -162,13 +162,13 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
                 <div style="font-size:0.72rem;color:var(--text-muted)">${fmt(c.total_spent)} total</div>
               </div>
             </div>`).join('') :
-          '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">✅ Todos tus clientes están activos</div>'}
+          '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">Todos tus clientes están activos</div>'}
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📦 Productos estancados</div>
+          <div class="card-title">Productos estancados</div>
           <span class="badge badge-warning">${stagnant.length}</span>
         </div>
         <div class="card-body" style="padding:0">
@@ -183,7 +183,7 @@ function renderReports(summary, byCategory, byProduct, daily, inactive, stagnant
                 <div style="font-size:0.72rem;color:var(--danger)">Sin movimiento</div>
               </div>
             </div>`).join('') :
-          '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">✅ No hay productos estancados</div>'}
+          '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.82rem">No hay productos estancados</div>'}
         </div>
       </div>
     </div>

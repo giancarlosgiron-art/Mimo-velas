@@ -46,7 +46,7 @@ function bzRender() {
         <input class="form-control bz-search" placeholder="🔍 Buscar vela…" value="${bzEsc(Bz.filter)}" oninput="Bz.filter=this.value;bzRenderGrid()" />
         <div class="bz-grid" id="bz-grid">${bzGrid(list)}</div>
         <div class="card bz-free">
-          <div class="bz-free-title">✍️ Producto libre (algo que no está en la lista)</div>
+          <div class="bz-free-title">Producto libre (algo que no está en la lista)</div>
           <div class="bz-free-row">
             <input class="form-control" id="bz-free-name" placeholder="Nombre" />
             <input class="form-control" id="bz-free-price" type="number" inputmode="numeric" placeholder="Precio" />
@@ -96,8 +96,8 @@ function bzTicket() {
       <div class="bz-line-total">${fmt(i.price * i.qty)}</div>
     </div>`).join('')}
     <div class="bz-pay">
-      <button class="bz-method ${Bz.method === 'cash' ? 'on' : ''}" onclick="bzMethod('cash')">💵 Efectivo</button>
-      <button class="bz-method ${Bz.method === 'transfer' ? 'on' : ''}" onclick="bzMethod('transfer')">📲 Transferencia</button>
+      <button class="bz-method ${Bz.method === 'cash' ? 'on' : ''}" onclick="bzMethod('cash')">Efectivo</button>
+      <button class="bz-method ${Bz.method === 'transfer' ? 'on' : ''}" onclick="bzMethod('transfer')">Transferencia</button>
     </div>
     <label class="bz-total-label">Monto cobrado ${Bz.total != null && Bz.total !== sub ? `<small>(lista: ${fmt(sub)} · ${Bz.total < sub ? 'descuento ' + fmt(sub - Bz.total) : 'extra ' + fmt(Bz.total - sub)})</small>` : ''}</label>
     <input class="form-control bz-total" type="number" inputmode="numeric" value="${bzTotal()}" onchange="bzSetTotal(this.value)" />
@@ -111,7 +111,7 @@ function bzTicket() {
 // Barra fija en el celular: cuántas velas lleva la venta y el total, y lleva a "Venta actual"
 function bzBar() {
   const n = Bz.cart.reduce((a, i) => a + i.qty, 0);
-  return n ? `<span>🛍️ ${n} ${n === 1 ? 'vela' : 'velas'}</span><span>${fmt(bzTotal())} · Cobrar ↓</span>` : '<span>Toca una vela para empezar</span>';
+  return n ? `<span>${n} ${n === 1 ? 'vela' : 'velas'}</span><span>${fmt(bzTotal())} · Cobrar ↓</span>` : '<span>Toca una vela para empezar</span>';
 }
 function bzRefresh() {
   document.getElementById('bz-ticket').innerHTML = bzTicket();
@@ -212,8 +212,8 @@ function bzSummary() {
   return `<div class="bz-ticket-title">Resumen · ${bzEsc(Bz.event)}</div>
     <div class="bz-kpis">
       <div><span>Total vendido</span><b>${fmt(sum())}</b></div>
-      <div><span>💵 Efectivo</span><b>${fmt(sum('cash'))}</b></div>
-      <div><span>📲 Transferencia</span><b>${fmt(sum('transfer'))}</b></div>
+      <div><span>Efectivo</span><b>${fmt(sum('cash'))}</b></div>
+      <div><span>Transferencia</span><b>${fmt(sum('transfer'))}</b></div>
       <div><span>Ventas · velas</span><b>${s.length} · ${units}</b></div>
     </div>
     ${rows.length ? `<table class="bz-table"><thead><tr><th>Producto</th><th>Cant.</th><th>Monto</th></tr></thead><tbody>

@@ -6,9 +6,9 @@
 const Ruleta = { tab: 'participantes', rows: [], resumen: [], q: '', cfg: null, colores: {}, dirty: false };
 
 const RUL_TIPOS = {
-  premio: { label: '🎁 Premio', hint: 'Gana y recibe un código' },
-  nada:   { label: '🙃 Sigue participando', hint: 'Sin premio' },
-  otra:   { label: '🔁 Gira otra vez', hint: 'Un giro extra' },
+  premio: { label: 'Premio', hint: 'Gana y recibe un código' },
+  nada:   { label: 'Sigue participando', hint: 'Sin premio' },
+  otra:   { label: 'Gira otra vez', hint: 'Un giro extra' },
 };
 const RUL_COLORES = { borgona: 'Borgoña', verde: 'Verde', crema: 'Crema', rosa: 'Rosa', pistacho: 'Pistacho' };
 
@@ -18,8 +18,8 @@ async function loadRuleta() {
   const el = document.getElementById('ruleta-content');
   el.innerHTML = `
     <div class="tabs-bar" style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap">
-      <button class="btn ${Ruleta.tab === 'participantes' ? 'btn-primary' : 'btn-secondary'}" onclick="ruletaTab('participantes')">💌 Participantes</button>
-      <button class="btn ${Ruleta.tab === 'premios' ? 'btn-primary' : 'btn-secondary'}" onclick="ruletaTab('premios')">🎡 Premios</button>
+      <button class="btn ${Ruleta.tab === 'participantes' ? 'btn-primary' : 'btn-secondary'}" onclick="ruletaTab('participantes')">Participantes</button>
+      <button class="btn ${Ruleta.tab === 'premios' ? 'btn-primary' : 'btn-secondary'}" onclick="ruletaTab('premios')">Premios</button>
     </div>
     <div id="ruleta-tab"></div>`;
   try {
@@ -65,7 +65,7 @@ function renderRuletaParticipantes() {
     <div class="card" style="margin-bottom:20px">
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <input id="ruleta-q" class="form-control" style="flex:1;min-width:200px" placeholder="Buscar código, correo o nombre…" value="${escRul(Ruleta.q)}">
-        <button class="btn btn-secondary" onclick="ruletaCSV()">⬇️ Descargar Excel (CSV)</button>
+        <button class="btn btn-secondary" onclick="ruletaCSV()">Descargar Excel (CSV)</button>
       </div>
     </div>
 
@@ -149,12 +149,12 @@ function renderRuletaPremios() {
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
               <div><label class="form-label">Tipo</label>${sel('tipo', RUL_TIPOS, p.tipo, i)}</div>
-              <div><label class="form-label">✏️ Nombre en la rueda</label><input class="form-control" maxlength="22" value="${escRul(p.rueda)}" oninput="ruletaSet(${i},'rueda',this.value,true)" onchange="renderRuletaPremios()"></div>
+              <div><label class="form-label">Nombre en la rueda</label><input class="form-control" maxlength="22" value="${escRul(p.rueda)}" oninput="ruletaSet(${i},'rueda',this.value,true)" onchange="renderRuletaPremios()"></div>
               <div><label class="form-label">Probabilidad (peso)</label><input class="form-control" type="number" min="0" max="1000" value="${escRul(p.peso)}" oninput="ruletaSet(${i},'peso',this.value,true)" onchange="renderRuletaPremios()"></div>
               <div><label class="form-label">Color</label>${sel('color', RUL_COLORES, p.color, i)}</div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px">
-              <div><label class="form-label">✏️ Nombre al salir (lo que ve la persona)</label><input class="form-control" maxlength="60" value="${escRul(p.titulo)}" oninput="ruletaSet(${i},'titulo',this.value,true)"></div>
+              <div><label class="form-label">Nombre al salir (lo que ve la persona)</label><input class="form-control" maxlength="60" value="${escRul(p.titulo)}" oninput="ruletaSet(${i},'titulo',this.value,true)"></div>
               <div><label class="form-label">Mensaje debajo</label><input class="form-control" maxlength="160" value="${escRul(p.detalle)}" oninput="ruletaSet(${i},'detalle',this.value,true)"></div>
             </div>
           </div>`).join('')}
@@ -181,10 +181,10 @@ function renderRuletaPremios() {
             <div style="border-radius:50%;box-shadow:0 0 0 6px #62121D">${ruletaSVG(premios)}</div>
             <div style="position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;background:#62121D;box-shadow:0 0 0 3px #F0EEE9"></div>
           </div>
-          ${choques ? '<p style="margin-top:12px;font-size:.78rem;color:#b45309">⚠️ Hay borgoña y verde juntos. El manual de marca dice que no van uno al lado del otro.</p>' : ''}
+          ${choques ? '<p style="margin-top:12px;font-size:.78rem;color:#b45309">Hay borgoña y verde juntos. El manual de marca dice que no van uno al lado del otro.</p>' : ''}
           <p style="margin-top:12px;font-size:.78rem;color:var(--text-muted);text-align:left">La <strong>probabilidad</strong> es relativa: una casilla con 20 sale el doble que una con 10. El % de cada casilla se calcula solo.</p>
           <p style="margin-top:6px;font-size:.78rem;color:var(--text-muted);text-align:left">Los cambios no afectan a quienes ya giraron.</p>
-          <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="ruletaGuardar()">💾 Guardar premios</button>
+          <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="ruletaGuardar()">Guardar premios</button>
           <button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="openRuletaPublica()">Abrir la ruleta ↗</button>
         </div>
       </div>

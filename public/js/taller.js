@@ -45,6 +45,7 @@ async function loadTaller() {
 
 async function tallerTab(tab) {
   Taller.tab = tab;
+  marcarParte('taller', tab);
   document.querySelectorAll('#tl-tabs .tl-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   const el = document.getElementById('taller-content');
   try {
@@ -150,9 +151,9 @@ function suppliesTable(list) {
           <small>por ${UNIT_LABEL[s.unit]}${s.unit_cost > 0 && s.stock > 0 ? ' · vale ' + fmt(s.stock * s.unit_cost) : ''}</small>
         </div>
         <div class="tl-supply-actions">
-          <button class="btn btn-primary btn-sm" onclick="openSupplyMove(${s.id},'compra')" title="Registrar una compra">🛒 Compré</button>
-          <button class="btn btn-secondary btn-sm" onclick="openSupplyMove(${s.id},'uso')" title="Descontar lo que usaste o se perdió">➖ Usé</button>
-          <button class="btn btn-secondary btn-sm" onclick="openSupplyMove(${s.id},'conteo')" title="Dejar el stock que contaste">🔢 Conté</button>
+          <button class="btn btn-primary btn-sm" onclick="openSupplyMove(${s.id},'compra')" title="Registrar una compra">Compré</button>
+          <button class="btn btn-secondary btn-sm" onclick="openSupplyMove(${s.id},'uso')" title="Descontar lo que usaste o se perdió">Usé</button>
+          <button class="btn btn-secondary btn-sm" onclick="openSupplyMove(${s.id},'conteo')" title="Dejar el stock que contaste">Conté</button>
           <button class="btn btn-ghost btn-sm" onclick="openSupplyModal(${s.id})" title="Editar">✏️</button>
         </div>
       </div>`;
@@ -421,7 +422,7 @@ function renderRecipes() {
   const withR = prods.filter(p => p.recipe), without = prods.filter(p => !p.recipe);
   el.innerHTML = `
     <details class="card tl-settings" ${withR.length ? '' : 'open'}>
-      <summary class="card-header"><div><div class="card-title">⚙️ Datos para calcular</div>
+      <summary class="card-header"><div><div class="card-title">Datos para calcular</div>
         <div class="card-subtitle">Valor de tu hora ${fmt(st.hourly)} · comisión ${st.commission_pct}% · margen objetivo ${st.target_margin_pct}%</div></div></summary>
       <div class="card-body">
         <div class="tl-fields">
@@ -560,7 +561,7 @@ function renderRecipeLines() {
       <div class="tl-line">
         <select class="form-control" onchange="RecipeDraft.items[${i}].sheet_id=Number(this.value);renderRecipeLines()">
           <option value="">${molds.length ? '🧩 Elige la pieza de molde…' : 'Aún no tienes recetas de molde (Recetas → Moldes)'}</option>
-          ${molds.map(o => `<option value="${o.id}" ${o.id === Number(it.sheet_id) ? 'selected' : ''}>🧩 ${escT(o.name)}${o.mold_name ? ' · ' + escT(o.mold_name) : ''}</option>`).join('')}
+          ${molds.map(o => `<option value="${o.id}" ${o.id === Number(it.sheet_id) ? 'selected' : ''}>${escT(o.name)}${o.mold_name ? ' · ' + escT(o.mold_name) : ''}</option>`).join('')}
         </select>
         <div class="tl-line-qty">
           <input class="form-control" type="number" step="any" min="0" value="${it.qty}" placeholder="Cuántas" oninput="RecipeDraft.items[${i}].qty=this.value;renderRecipeResult()" />
@@ -605,7 +606,7 @@ function renderRecipeResult() {
     ${c.labor ? row('Ganas (con tu tiempo)', `${fmt(c.profit_total)} · ${pctT(c.margin_total)}`) : ''}
     ${row('Precio mínimo para no perder', fmt(c.min_price))}
     ${c.target_price ? row(`Precio para ${Taller.settings.target_margin_pct}% de margen`, fmt(c.target_price)) : ''}
-    <small class="site-hint">El precio de venta se cambia en Inventario.</small>`;
+    <small class="site-hint">El precio de venta se cambia en Velas.</small>`;
 }
 
 async function saveRecipe() {
@@ -689,7 +690,7 @@ function renderAromaCalc() {
 
     <div class="card" style="margin-top:16px">
       <div class="card-header"><div>
-        <div class="card-title">🌸 ¿Para cuántas velas me alcanza cada esencia?</div>
+        <div class="card-title">¿Para cuántas velas me alcanza cada esencia?</div>
         <div class="card-subtitle">Con velas de
           <input class="tl-inline" id="ref-wax" type="number" value="${st.ref_wax_g}" onchange="saveRefCandle()" /> g de cera al
           <input class="tl-inline" id="ref-pct" type="number" step="any" value="${st.ref_pct}" onchange="saveRefCandle()" /> %</div>
@@ -739,8 +740,8 @@ function calcD() {
   const have = (s, need) => {
     if (!s) return '';
     const left = s.stock - need;
-    return left >= 0 ? `<span class="tl-good">✓ tienes ${fmtQty(s.stock, s.unit)}, te sobran ${fmtQty(left, s.unit)}</span>`
-      : `<span class="tl-bad">✗ tienes ${fmtQty(s.stock, s.unit)}, te faltan ${fmtQty(-left, s.unit)}</span>`;
+    return left >= 0 ? `<span class="tl-good">tienes ${fmtQty(s.stock, s.unit)}, te sobran ${fmtQty(left, s.unit)}</span>`
+      : `<span class="tl-bad">tienes ${fmtQty(s.stock, s.unit)}, te faltan ${fmtQty(-left, s.unit)}</span>`;
   };
   document.getElementById('cd-out').innerHTML = `
     <div class="tl-res-row"><span>Cera</span><strong>${fmtQty(wax, 'g')}${wax >= 1000 ? ` (${r1(wax / 1000)} kg)` : ''}</strong></div>

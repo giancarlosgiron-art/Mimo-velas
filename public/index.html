@@ -2,9 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>mimo — Gestión</title>
-  <link rel="stylesheet" href="/css/style.css?v=mimito1" />
+  <link rel="stylesheet" href="/css/style.css?v=2027" />
+  <link rel="stylesheet" href="/css/panel.css?v=2027" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -78,76 +79,16 @@
       </div>
     </div>
 
-    <nav class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-label">Principal</div>
-        <div class="nav-item active" data-page="dashboard">
-          <span class="nav-icon">📊</span> Dashboard
-        </div>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-label">Negocio</div>
-        <div class="nav-item" data-page="inventory">
-          <span class="nav-icon">📦</span> Inventario
-          <span class="nav-badge hidden" id="badge-stock">0</span>
-        </div>
-        <div class="nav-item" data-page="taller">
-          <span class="nav-icon">🧪</span> Taller
-          <span class="nav-badge hidden" id="badge-taller">0</span>
-        </div>
-        <div class="nav-item" data-page="recetas">
-          <span class="nav-icon">📖</span> Recetas
-        </div>
-        <div class="nav-item" data-page="sales">
-          <span class="nav-icon">💳</span> Nueva Venta
-        </div>
-        <div class="nav-item" data-page="bazar">
-          <span class="nav-icon">🎪</span> Venta en bazar
-        </div>
-        <div class="nav-item" data-page="customers">
-          <span class="nav-icon">🤍</span> Clientes
-        </div>
-        <div class="nav-item" data-page="orders">
-          <span class="nav-icon">📋</span> Pedidos
-          <span class="nav-badge hidden" id="badge-orders">0</span>
-        </div>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-label">Análisis</div>
-        <div class="nav-item" data-page="reports">
-          <span class="nav-icon">📈</span> Reportes
-        </div>
-        <div class="nav-item" data-page="expenses">
-          <span class="nav-icon">💸</span> Gastos
-        </div>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-label">Tienda online</div>
-        <div class="nav-item" data-page="site">
-          <span class="nav-icon">✨</span> Mi página
-        </div>
-        <div class="nav-item" data-page="visitas">
-          <span class="nav-icon">👀</span> Visitas
-        </div>
-        <div class="nav-item" data-page="ruleta">
-          <span class="nav-icon">🎡</span> Ruleta bazar
-        </div>
-      </div>
-    </nav>
+    <!-- Los grupos salen de js/menu.js -->
+    <nav class="sidebar-nav" id="menu-grupos" aria-label="Secciones"></nav>
 
     <div class="sidebar-footer">
-      <div class="user-pill" onclick="toggleTheme()">
+      <div class="user-pill">
         <div class="user-avatar" id="user-avatar">G</div>
-        <div class="user-info">
-          <strong id="user-name">Gian</strong>
-          <span id="user-role">Administradora</span>
-        </div>
-        <span class="theme-icon" style="font-size:0.9rem">🌙</span>
+        <div class="user-info"><strong id="user-name">Gian</strong><span id="user-role"></span></div>
       </div>
-      <button class="btn btn-ghost btn-sm w-full mt-2" onclick="logout()">
+      <button class="btn btn-ghost btn-sm" onclick="toggleTheme()"><span class="tema-texto">Modo oscuro</span></button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">
         Cerrar sesión
       </button>
     </div>
@@ -158,23 +99,27 @@
 
     <!-- Top Header -->
     <header class="top-header">
-      <button class="btn btn-ghost btn-icon" id="menu-btn" onclick="toggleSidebar()" style="display:none">☰</button>
       <h1 class="header-title" id="header-title">Dashboard</h1>
       <div class="header-actions">
-        <button class="header-btn" onclick="toggleTheme()" title="Cambiar tema"><span class="theme-icon">🌙</span></button>
-        <button class="header-btn" id="notif-btn" onclick="toggleNotifs()">
-          🔔
+        <button class="header-btn" id="notif-btn" onclick="toggleNotifs()" aria-label="Avisos">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
           <span class="notif-dot hidden" id="notif-dot"></span>
         </button>
         <button class="btn btn-primary btn-sm" id="header-action-btn" onclick="handleHeaderAction()">+ Nueva venta</button>
       </div>
     </header>
 
+    <!-- Celular: las páginas del mismo grupo (js/menu.js) -->
+    <nav class="subnav" id="subnav" aria-label="En esta sección" hidden></nav>
+
     <!-- Pages -->
     <main class="page-content">
 
       <!-- ═══ DASHBOARD ═══ -->
-      <div class="page active" id="page-dashboard">
+      <!-- Hoy: se arma en js/hoy.js -->
+      <div class="page" id="page-dashboard"><div id="hoy-root"></div></div>
+
+      <div class="page" id="page-mes">
         <!-- Finanzas del mes: se arma en js/dashboard.js -->
         <div id="dash-root">
           <div class="stats-grid">
@@ -190,13 +135,7 @@
       <div class="page" id="page-inventory">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Inventario</h2>
-            <p>Gestión de productos y stock</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-secondary" onclick="openCategoryModal()">Categorías</button>
-            <button class="btn btn-secondary" onclick="openAromaModal()">Aromas</button>
-            <button class="btn btn-primary" onclick="openProductModal()">+ Agregar producto</button>
+            <p>Lo que vendes: fotos, precios, aromas y si aparece en la página.</p>
           </div>
         </div>
 
@@ -231,15 +170,32 @@
         <div id="inventory-content"></div>
       </div>
 
+      <div class="page" id="page-categorias">
+        <div class="page-header"><div class="page-header-left"><p>Los cambios se guardan al momento. El orden es el mismo en que salen en la página.</p></div></div>
+        <div id="categorias-content"></div>
+      </div>
+
+      <div class="page" id="page-aromas">
+        <div class="page-header"><div class="page-header-left"><p>La lista que el cliente ve al elegir el aroma de su vela.</p></div></div>
+        <div class="card aromas-caja">
+          <form class="aromas-form" onsubmit="event.preventDefault();saveAroma()">
+            <input type="hidden" id="aroma-editing-id" value="" />
+            <input type="text" class="form-control" id="aroma-name" placeholder="Nombre del aroma, por ejemplo Coco" aria-label="Nombre del aroma" />
+            <button type="submit" class="btn btn-primary" id="aroma-save-btn">Agregar</button>
+            <button type="button" class="btn btn-secondary" onclick="resetAromaForm()" id="aroma-cancel-btn" style="display:none">Cancelar</button>
+          </form>
+          <div id="aroma-list"></div>
+        </div>
+      </div>
+
       <!-- ═══ SALES / POS ═══ -->
       <div class="page" id="page-sales">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Nueva Venta</h2>
-            <p>Registra ventas rápido</p>
+            <p>Elige las velas, el cliente y cómo pagó.</p>
           </div>
           <div class="page-header-actions">
-            <button class="btn btn-secondary" onclick="showSalesHistory()">📋 Historial</button>
+            <button class="btn btn-secondary" onclick="showSalesHistory()">Historial</button>
           </div>
         </div>
         <div id="sales-content"></div>
@@ -249,11 +205,7 @@
       <div class="page" id="page-customers">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Clientes</h2>
-            <p>CRM — Base de clientes</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-primary" onclick="openCustomerModal()">+ Nueva cliente</button>
+            <p>Quiénes te compran, sus gustos y a quién conviene escribirle.</p>
           </div>
         </div>
 
@@ -276,20 +228,16 @@
       <div class="page" id="page-orders">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Pedidos y Reservas</h2>
-            <p>Apartados, pedidos y reservaciones</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-primary" onclick="openOrderModal()">+ Nuevo pedido</button>
+            <p>Al marcar un pedido como entregado, se registra solo como venta.</p>
           </div>
         </div>
 
         <div class="flex gap-2 mb-4" style="flex-wrap:wrap">
-          <button class="btn btn-secondary order-filter active" data-status="">Todos</button>
+          <button class="btn btn-secondary order-filter active btn-primary" data-status="">Todos</button>
           <button class="btn btn-secondary order-filter" data-status="pending">Pendientes</button>
           <button class="btn btn-secondary order-filter" data-status="confirmed">Confirmados</button>
           <button class="btn btn-secondary order-filter" data-status="paid">Pagados</button>
-          <button class="btn btn-secondary order-filter order-history-btn" data-status="history">📚 Historial</button>
+          <button class="btn btn-secondary order-filter order-history-btn" data-status="history">Historial</button>
         </div>
 
         <div id="orders-content"></div>
@@ -298,7 +246,6 @@
       <!-- ═══ REPORTS ═══ -->
       <div class="page" id="page-visitas">
         <div class="page-header"><div class="page-header-left">
-          <h2>Visitas</h2>
           <p>Cuántas personas ven el catálogo y qué hacen</p>
         </div></div>
         <div id="visitas-content"></div>
@@ -307,8 +254,7 @@
       <div class="page" id="page-reports">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Reportes</h2>
-            <p>Análisis e inteligencia del negocio</p>
+            <p>Ventas, ganancia y velas más vendidas entre dos fechas.</p>
           </div>
           <div class="page-header-actions">
             <input type="date" class="form-control" id="report-from" style="width:140px" />
@@ -322,21 +268,18 @@
       <!-- ═══ EXPENSES ═══ -->
       <!-- ═══ MI PÁGINA (editor del catálogo público) ═══ -->
       <div class="page" id="page-site">
-        <div class="page-header">
-          <div class="page-header-left">
-            <h2>Mi página</h2>
-            <p>Edita los textos, la cinta superior, los colores y las tipografías del catálogo. Los cambios se ven al guardar.</p>
-          </div>
-        </div>
         <div id="site-editor"></div>
       </div>
 
       <div class="page" id="page-bazar">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Venta en bazar</h2>
             <p>Toca las velas, elige efectivo o transferencia y registra. Abajo ves cuánto llevas.</p>
           </div>
+        </div>
+        <div class="tl-tabs">
+          <button class="tl-tab active" onclick="navigate('bazar')">Venta</button>
+          <button class="tl-tab" onclick="navigate('ruleta')">Ruleta</button>
         </div>
         <div id="bazar-content"></div>
       </div>
@@ -344,9 +287,12 @@
       <div class="page" id="page-ruleta">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Ruleta del bazar</h2>
             <p>Correos de quienes giraron, su premio y si ya lo canjearon</p>
           </div>
+        </div>
+        <div class="tl-tabs">
+          <button class="tl-tab" onclick="navigate('bazar')">Venta</button>
+          <button class="tl-tab active" onclick="navigate('ruleta')">Ruleta</button>
         </div>
         <div id="ruleta-content"></div>
       </div>
@@ -354,11 +300,7 @@
       <div class="page" id="page-expenses">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Gastos</h2>
-            <p>Registro de egresos del negocio</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-primary" onclick="openExpenseModal()">+ Registrar gasto</button>
+            <p>Todo lo que sale del negocio, aparte del costo de las velas.</p>
           </div>
         </div>
         <div id="expenses-content"></div>
@@ -366,18 +308,6 @@
 
       <!-- ═══ TALLER: insumos, costos por vela, calculadora de aroma y producción ═══ -->
       <div class="page" id="page-taller">
-        <div class="page-header">
-          <div class="page-header-left">
-            <h2>Taller</h2>
-            <p>Insumos, costo de cada vela, calculadora de aroma y producción</p>
-          </div>
-        </div>
-        <div class="tl-tabs" id="tl-tabs">
-          <button class="tl-tab active" data-tab="insumos" onclick="tallerTab('insumos')">📦 Insumos</button>
-          <button class="tl-tab" data-tab="costos" onclick="tallerTab('costos')">🧮 Costos por vela</button>
-          <button class="tl-tab" data-tab="aroma" onclick="tallerTab('aroma')">🌸 Calculadora de aroma</button>
-          <button class="tl-tab" data-tab="produccion" onclick="tallerTab('produccion')">🕯️ Producción</button>
-        </div>
         <div id="taller-content"></div>
       </div>
 
@@ -385,17 +315,16 @@
       <div class="page" id="page-recetas">
         <div class="page-header">
           <div class="page-header-left">
-            <h2>Recetas</h2>
             <p>Fichas de tus velas y moldes, y tus mezclas de aromas</p>
           </div>
           <div class="page-header-actions">
-            <button class="btn btn-secondary" onclick="bazarGuide()">🖨️ Guía para el bazar</button>
+            <button class="btn btn-secondary" onclick="bazarGuide()">Guía para el bazar</button>
           </div>
         </div>
         <div class="tl-tabs" id="rc-tabs">
-          <button class="tl-tab active" data-tab="vela" onclick="recetasTab('vela')">🕯️ Velas</button>
-          <button class="tl-tab" data-tab="molde" onclick="recetasTab('molde')">🧩 Moldes</button>
-          <button class="tl-tab" data-tab="aromas" onclick="recetasTab('aromas')">🌸 Creación de aromas</button>
+          <button class="tl-tab active" data-tab="vela" onclick="recetasTab('vela')">Velas</button>
+          <button class="tl-tab" data-tab="molde" onclick="recetasTab('molde')">Moldes</button>
+          <button class="tl-tab" data-tab="aromas" onclick="recetasTab('aromas')">Creación de aromas</button>
         </div>
         <div id="recetas-content"></div>
       </div>
@@ -475,7 +404,7 @@
       </div>
       <!-- Caja de regalo opcional (el cliente la agrega en el catálogo) -->
       <div class="pm-gift">
-        <label class="pk-check"><input type="checkbox" id="pm-gift-box" onchange="packGiftToggle()" /> 🎁 Ofrecer <strong>caja de regalo</strong> para esta vela</label>
+        <label class="pk-check"><input type="checkbox" id="pm-gift-box" onchange="packGiftToggle()" /> Ofrecer <strong>caja de regalo</strong> para esta vela</label>
         <div id="pm-gift-price-wrap" class="pm-gift-price">
           <label class="form-label">Precio de la caja (CLP)</label>
           <input type="number" class="form-control" id="pm-gift-price" min="0" step="1" placeholder="Ej: 2990" />
@@ -484,7 +413,7 @@
       </div>
       <!-- Paquete de regalo: el cliente arma su regalo por pasos -->
       <details class="pm-pack" id="pm-pack-box">
-        <summary>🎄 Paquete de regalo <small>(el cliente arma su regalo eligiendo en cada paso)</small></summary>
+        <summary>Paquete de regalo <small>(el cliente arma su regalo eligiendo en cada paso)</small></summary>
         <div id="pm-pack"></div>
         <div class="pk-add">
           <button type="button" class="btn btn-secondary btn-sm" onclick="addPackSlot('products')">+ Paso con velas del catálogo</button>
@@ -516,7 +445,7 @@
       <div class="form-group">
         <label class="form-label" style="display:flex;align-items:center;gap:8px">
           <input type="checkbox" id="pm-has-offer" onchange="toggleOfferFields()" style="width:15px;height:15px;accent-color:var(--danger)" />
-          🏷️ Activar precio de oferta (precio tachado en catálogo)
+          Activar precio de oferta (precio tachado en catálogo)
         </label>
       </div>
       <div id="pm-offer-row" style="display:none">
@@ -585,44 +514,6 @@
 </div>
 
 <!-- Category Management Modal -->
-<div class="modal-overlay" id="category-modal">
-  <div class="modal" style="max-width:560px">
-    <div class="modal-header">
-      <h2 class="modal-title">📂 Gestionar Categorías</h2>
-      <button class="modal-close" onclick="closeModal('category-modal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <!-- Add / Edit form -->
-      <div class="card mb-4" style="padding:16px">
-        <div class="form-row" style="align-items:flex-end">
-          <input type="hidden" id="cat-editing-id" value="" />
-          <div class="form-group" style="flex:2;margin-bottom:0">
-            <label class="form-label">Nombre de la categoría *</label>
-            <input type="text" class="form-control" id="cat-name" placeholder="Ej: Edición Navidad" />
-          </div>
-          <div class="form-group" style="flex:0 0 80px;margin-bottom:0">
-            <label class="form-label">Ícono</label>
-            <input type="text" class="form-control" id="cat-icon" placeholder="🕯️" style="text-align:center;font-size:1.2rem" maxlength="4" />
-          </div>
-          <div class="form-group" style="flex:0 0 80px;margin-bottom:0">
-            <label class="form-label">Color</label>
-            <input type="color" class="form-control" id="cat-color" value="#62121D" style="padding:4px;height:38px;cursor:pointer" />
-          </div>
-          <div style="flex:0 0 auto;display:flex;gap:6px">
-            <button class="btn btn-primary btn-sm" onclick="saveCategory()" id="cat-save-btn">+ Agregar</button>
-            <button class="btn btn-secondary btn-sm" onclick="cancelCategoryEdit()" id="cat-cancel-btn" style="display:none">Cancelar</button>
-          </div>
-        </div>
-      </div>
-      <!-- Category list -->
-      <div id="cat-list" style="display:flex;flex-direction:column;gap:8px"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal('category-modal')">Cerrar</button>
-    </div>
-  </div>
-</div>
-
 <!-- Taller: modal genérico (insumo, compra, receta, producción…) -->
 <div class="modal-overlay" id="taller-modal">
   <div class="modal" id="taller-modal-box">
@@ -632,34 +523,6 @@
     </div>
     <div class="modal-body" id="taller-modal-body"></div>
     <div class="modal-footer" id="taller-modal-footer"></div>
-  </div>
-</div>
-
-<!-- Aromas Modal: lista "Aromas disponibles" que muestra el catálogo -->
-<div class="modal-overlay" id="aroma-modal">
-  <div class="modal" style="max-width:480px">
-    <div class="modal-header">
-      <h2 class="modal-title">Aromas disponibles</h2>
-      <button class="modal-close" onclick="closeModal('aroma-modal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:14px">Se muestran en el catálogo, en "Tu vela, a tu gusto", y el cliente puede elegirlos al pedir.</p>
-      <div class="form-row" style="align-items:flex-end;margin-bottom:16px">
-        <input type="hidden" id="aroma-editing-id" value="" />
-        <div class="form-group" style="flex:1;margin-bottom:0">
-          <label class="form-label">Nombre del aroma</label>
-          <input type="text" class="form-control" id="aroma-name" placeholder="Ej: Coco" onkeydown="if(event.key==='Enter')saveAroma()" />
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn btn-primary btn-sm" onclick="saveAroma()" id="aroma-save-btn">+ Agregar</button>
-          <button class="btn btn-secondary btn-sm" onclick="resetAromaForm()" id="aroma-cancel-btn" style="display:none">Cancelar</button>
-        </div>
-      </div>
-      <div id="aroma-list" style="display:flex;flex-direction:column;gap:6px"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal('aroma-modal')">Cerrar</button>
-    </div>
   </div>
 </div>
 
@@ -700,7 +563,7 @@
         <div class="form-group" style="display:flex;align-items:flex-end;gap:8px">
           <label style="display:flex;align-items:center;gap:8px;padding-bottom:9px;cursor:pointer">
             <input type="checkbox" id="cm-vip" style="width:16px;height:16px;accent-color:var(--warning)" />
-            <span class="form-label" style="margin:0">⭐ Marcar como VIP</span>
+            <span class="form-label" style="margin:0">Marcar como VIP</span>
           </label>
         </div>
       </div>
@@ -788,13 +651,13 @@
 <div class="modal-overlay" id="receipt-modal">
   <div class="modal" style="max-width:400px">
     <div class="modal-header">
-      <h2 class="modal-title">✅ Venta Registrada</h2>
+      <h2 class="modal-title">Venta Registrada</h2>
       <button class="modal-close" onclick="closeModal('receipt-modal');resetPOS()">✕</button>
     </div>
     <div class="modal-body" id="receipt-body"></div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('receipt-modal');resetPOS()">Nueva venta</button>
-      <button class="btn btn-primary" onclick="printReceipt()">🖨️ Imprimir</button>
+      <button class="btn btn-primary" onclick="printReceipt()">Imprimir</button>
     </div>
   </div>
 </div>
@@ -832,10 +695,10 @@
       <div class="form-group">
         <label class="form-label">Categoría *</label>
         <select class="form-control" id="exp-category">
-          <option value="Materiales">📦 Materiales</option>
-          <option value="Empaque">🎁 Empaque</option>
-          <option value="Transporte">🚚 Transporte</option>
-          <option value="Otros">✨ Otros</option>
+          <option value="Materiales">Materiales</option>
+          <option value="Empaque">Empaque</option>
+          <option value="Transporte">Transporte</option>
+          <option value="Otros">Otros</option>
         </select>
       </div>
       <div class="form-group">
@@ -850,19 +713,19 @@
   </div>
 </div>
 
-<!-- Mobile Bottom Nav -->
-<nav class="mobile-nav">
-  <div class="mobile-nav-item active" data-page="dashboard"><span class="icon">📊</span>Inicio</div>
-  <div class="mobile-nav-item" data-page="inventory"><span class="icon">📦</span>Stock</div>
-  <div class="mobile-nav-item" data-page="sales"><span class="icon">💳</span>Vender</div>
-  <div class="mobile-nav-item" data-page="bazar"><span class="icon">🎪</span>Bazar</div>
-  <div class="mobile-nav-item" data-page="customers"><span class="icon">🤍</span>Clientes</div>
-  <div class="mobile-nav-item" data-page="orders"><span class="icon">📋</span>Pedidos</div>
+<!-- Barra de abajo (celular) -->
+<nav class="mobile-nav" aria-label="Accesos principales">
+  <button type="button" class="mobile-nav-item" data-ir="dashboard" onclick="navigate('dashboard')"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.5 3.2 4.5 5.4 4.5 8.5a4.5 4.5 0 0 1-9 0C7.500 8.400 9.500 6.200 12 3Z"/><path d="M8 20h8"/></svg>Hoy</button>
+  <button type="button" class="mobile-nav-item" data-ir="orders" onclick="navigate('orders')"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.500a3 3 0 0 1 6 0V8"/></svg>Pedidos<span id="aviso-pedidos"></span></button>
+  <button type="button" class="mobile-nav-item" data-ir="sales" onclick="navigate('sales')"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Vender</button>
+  <button type="button" class="mobile-nav-item" data-ir="inventory" onclick="navigate('inventory')"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10h12v10H6z"/><path d="M12 10V7"/><path d="M12 3.500c1 1.200 1 2.300 0 3.500-1-1.200-1-2.300 0-3.500Z"/></svg>Velas</button>
+  <button type="button" class="mobile-nav-item" data-ir="mas" onclick="toggleSidebar()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Más</button>
 </nav>
 
 <!-- Scripts -->
 <script src="/js/api.js"></script>
 <script src="/js/dashboard.js"></script>
+<script src="/js/hoy.js"></script>
 <script src="/js/inventory.js"></script>
 <script src="/js/packs.js"></script>
 <script src="/js/push.js"></script>
@@ -873,11 +736,11 @@
 <script src="/js/expenses.js"></script>
 <script src="/js/taller.js"></script>
 <script src="/js/recetas.js"></script>
-<script src="/js/navidad-sonidos.js"></script>
 <script src="/js/site.js"></script>
 <script src="/js/visitas.js"></script>
 <script src="/js/ruleta.js"></script>
 <script src="/js/bazar.js"></script>
+<script src="/js/menu.js"></script>
 <script src="/js/main.js"></script>
 <script src="/js/mimito.js?v=mimito1"></script>
 <script>
