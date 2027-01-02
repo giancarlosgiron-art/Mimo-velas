@@ -186,16 +186,17 @@ function sheetFields(b) {
     product_id: Number(b.product_id) || null, blend_id: Number(b.blend_id) || null,
     fragrance_pct: Math.max(0, Math.min(100, num(b.fragrance_pct, 7))), pieces: Math.max(1, Math.floor(num(b.pieces, 1))),
     mold_name: txt(b.mold_name), lines, notes: txt(b.notes), sync_cost: b.sync_cost && b.product_id ? 1 : 0,
+    price: b.price === undefined ? null : Math.min(1e8, Math.max(0, Math.round(num(b.price)))), // null = no vino (Mimito): se conserva el que tenía
   };
 }
 
 async function saveSheet(id, b) {
   const f = sheetFields(b);
   if (!f.name) throw Object.assign(new Error('Ponle nombre a la receta'), { status: 400 });
-  const vals = [f.name, f.type, f.product_id, f.blend_id, f.fragrance_pct, f.pieces, f.mold_name, JSON.stringify(f.lines), f.notes, f.sync_cost];
+  const vals = [f.name, f.type, f.product_id, f.blend_id, f.fragrance_pct, f.pieces, f.mold_name, JSON.stringify(f.lines), f.notes, f.sync_cost, f.price];
   const { rows } = id
-    ? await pool.query(`UPDATE recipe_sheets SET name=$1,type=$2,product_id=$3,blend_id=$4,fragrance_pct=$5,pieces=$6,mold_name=$7,lines=$8,notes=$9,sync_cost=$10,updated_at=NOW() WHERE id=$11 RETURNING *`, [...vals, id])
-    : await pool.query(`INSERT INTO recipe_sheets (name,type,product_id,blend_id,fragrance_pct,pieces,mold_name,lines,notes,sync_cost) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`, vals);
+    ? await pool.query(`UPDATE recipe_sheets SET name=$1,type=$2,product_id=$3,blend_id=$4,fragrance_pct=$5,pieces=$6,mold_name=$7,lines=$8,notes=$9,sync_cost=$10,price=COALESCE($11::int,price),updated_at=NOW() WHERE id=$12 RETURNING *`, [...vals, id])
+    : await pool.query(`INSERT INTO recipe_sheets (name,type,product_id,blend_id,fragrance_pct,pieces,mold_name,lines,notes,sync_cost,price) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,COALESCE($11::int,0)) RETURNING *`, vals);
   if (!rows[0]) throw Object.assign(new Error('Receta no encontrada'), { status: 404 });
   if (rows[0].type === 'molde') await syncSheetCosts(); // las velas que usan este molde cambian de costo
   else if (rows[0].sync_cost) { await syncSheetToProduct(rows[0]); await C.syncProductCosts(); }

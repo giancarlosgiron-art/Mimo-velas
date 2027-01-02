@@ -87,8 +87,10 @@ function sheetCard(s) {
       </div>
       <div class="rc-card-foot">
         <span>${s.blend_name ? '🌸 ' + escT(s.blend_name) : '🌸 Aroma a elección'}</span>
-        <strong>${c.cost > 0 ? fmt(c.cost_per_piece) + (per ? ' c/pieza' : '') : ''}</strong>
+        <strong>${c.cost > 0 ? 'Costo ' + fmt(c.cost_per_piece) + (per ? ' c/pieza' : '') : ''}</strong>
       </div>
+      ${s.price > 0 && c.cost > 0 ? (() => { const k = rcCalc(s), m = rcMoney(k, Number(s.price)); return `<div class="rc-card-foot" style="margin-top:4px">
+        <span>Venta ${fmt(s.price)}</span><strong class="tl-${m.tone}">${k.sinCosto.length ? 'Margen aprox.' : 'Margen'} ${Math.round(m.margin * 100)}%</strong></div>`; })() : ''}
     </div>`;
 }
 
@@ -98,11 +100,11 @@ function openSheetModal(id, type, copyFrom) {
   type = src?.type || type || 'vela';
   SheetDraft = src ? {
     id: copyFrom ? null : src.id, type, name: copyFrom ? `${src.name} (copia)` : src.name, product_id: src.product_id || '', blend_id: src.blend_id || '',
-    fragrance_pct: src.fragrance_pct, pieces: src.pieces || 1, mold_name: src.mold_name || '', notes: src.notes || '', sync_cost: !!src.sync_cost,
+    fragrance_pct: src.fragrance_pct, pieces: src.pieces || 1, mold_name: src.mold_name || '', notes: src.notes || '', sync_cost: !!src.sync_cost, price: Number(src.price) || 0,
     lines: (src.lines || []).map(l => ({ ...l })),
   } : {
     id: null, type, name: '', product_id: '', blend_id: '', fragrance_pct: Taller.settings.ref_pct || 7, pieces: type === 'molde' ? 6 : 1,
-    mold_name: '', notes: '', sync_cost: false, lines: RC_DEFAULT_LINES[type].map(l => ({ ...l, supply_id: autoSupply(l.role) })),
+    mold_name: '', notes: '', sync_cost: false, price: 0, lines: RC_DEFAULT_LINES[type].map(l => ({ ...l, supply_id: autoSupply(l.role) })),
   };
   const d = SheetDraft;
   const prodOpts = Rc.products.map(p => `<option value="${p.id}" ${String(p.id) === String(d.product_id) ? 'selected' : ''}>${escT(p.name)}</option>`).join('');
@@ -113,7 +115,7 @@ function openSheetModal(id, type, copyFrom) {
           <div class="form-group"><label class="form-label">Nombre *</label>
             <input class="form-control" value="${escT(d.name)}" placeholder="${type === 'molde' ? 'Ej: Wax melt corazones' : 'Ej: Red Velvet Cake'}" oninput="SheetDraft.name=this.value" /></div>
           <div class="form-group"><label class="form-label">Producto del catálogo</label>
-            <select class="form-control" onchange="SheetDraft.product_id=this.value;rcSyncRow()"><option value="">— Ninguno —</option>${prodOpts}</select></div>
+            <select class="form-control" onchange="SheetDraft.product_id=this.value;rcSyncRow();rcSummary()"><option value="">— Ninguno —</option>${prodOpts}</select></div>
         </div>
         ${type === 'molde' ? `<div class="tl-fields">
           <div class="form-group"><label class="form-label">Molde</label><input class="form-control" value="${escT(d.mold_name)}" placeholder="Ej: corazones de silicona" oninput="SheetDraft.mold_name=this.value" /></div>
@@ -132,6 +134,11 @@ function openSheetModal(id, type, copyFrom) {
             <input class="form-control" type="number" step="any" min="0" value="${d.fragrance_pct}" oninput="SheetDraft.fragrance_pct=this.value;rcSummary()" /></div>
         </div>
         <div id="sh-combo"></div>
+        <div class="rc-combo">
+          <div class="form-group" style="margin:0"><label class="form-label" for="sh-price">Precio de venta ${type === 'molde' ? 'por pieza' : 'por vela'}</label>
+            <input class="form-control" id="sh-price" type="text" inputmode="numeric" autocomplete="off" value="${d.price ? miles(d.price) : ''}" placeholder="Ej: 15.990" oninput="rcPrice(this.value)" /></div>
+          <div id="sh-price-info"></div>
+        </div>
         <div class="form-group"><label class="form-label">Pasos y notas</label>
           <textarea class="form-control" rows="3" placeholder="Ej: verter a 60 °C, crema batida con cera 62, decorar antes de que enfríe" oninput="SheetDraft.notes=this.value">${escT(d.notes)}</textarea></div>
         <div id="sh-sync"></div>
@@ -343,6 +350,42 @@ function rcSyncRow() {
       <small class="site-hint">Así no la cargas dos veces: el costo en Taller → Costos por vela sale de aquí y se actualiza solo.</small></label>` : '';
 }
 
+// ── Precio de venta en estudio: margen y precio sugerido, con la comisión y el margen objetivo del Taller ──
+const miles = (v) => Math.round(v).toLocaleString('es-CL', { useGrouping: 'always' });
+function rcPrice(v) {
+  const num = Math.min(1e8, Number(String(v).replace(/\D/g, '')) || 0); // "15.990" o "$15990" = 15990
+  SheetDraft.price = num;
+  const el = document.getElementById('sh-price');
+  el.value = num ? miles(num) : '';
+  rcSummary();
+}
+// Sube al siguiente precio terminado en 990 (o 490 si es menor a $5.000)
+function precioBonito(x) {
+  const paso = x < 5000 ? 500 : 1000;
+  return Math.ceil((x + 10) / paso) * paso - 10;
+}
+function rcMoney(c, price) {
+  const st = Taller.settings, com = numT(st.commission_pct) / 100, target = numT(st.target_margin_pct) / 100;
+  const commission = price * com, profit = price - commission - c.perPiece, margin = price ? profit / price : 0;
+  const ideal = c.perPiece > 0 && 1 - com - target > 0 ? precioBonito(c.perPiece / (1 - com - target)) : 0;
+  return { commission, profit, margin, ideal, min: com < 1 ? Math.ceil(c.perPiece / (1 - com)) : 0,
+    tone: margin >= target ? 'good' : margin >= target * 0.7 ? 'ok' : 'bad' };
+}
+function rcPriceInfo(c) {
+  const d = SheetDraft, m = rcMoney(c, d.price), st = Taller.settings;
+  const p = Rc.products.find(x => String(x.id) === String(d.product_id));
+  const hoy = p && Number(p.sale_price) > 0 && Number(p.sale_price) !== d.price ? Number(p.sale_price) : 0;
+  const usar = (v, t) => `<button type="button" class="btn btn-secondary btn-sm" onclick="rcPrice(${v})">${t}</button>`;
+  document.getElementById('sh-price-info').innerHTML = `
+    ${d.price && c.cost > 0 ? `<div class="tl-tone tl-${m.tone}" style="margin-top:8px">${m.profit < 0 ? 'Pierdes' : 'Ganas'} ${fmt(Math.abs(m.profit))} · margen ${Math.round(m.margin * 100)}%</div>` : ''}
+    ${c.sinCosto.length ? `<div class="tl-tone tl-bad" style="margin-top:8px">Falta el costo de ${escT(c.sinCosto.join(', '))}: el margen real es menor.</div>` : ''}
+    <div class="rc-combo-pie" style="margin-top:10px">
+      ${m.ideal && m.ideal !== d.price ? usar(m.ideal, `Usar ${fmt(m.ideal)} (margen de ${numT(st.target_margin_pct)}% o más)`) : ''}
+      ${hoy ? usar(hoy, `Usar el del catálogo: ${fmt(hoy)}`) : ''}
+    </div>
+    <small class="site-hint">Solo para calcular: no cambia el precio de tu catálogo.</small>`;
+}
+
 // Mismo cálculo que el servidor (routes/recetas.js)
 function rcCalc(d) {
   const st = Taller.settings, density = st.density || 0.95;
@@ -351,11 +394,13 @@ function rcCalc(d) {
   const ess = Taller.supplies.filter(s => s.kind === 'esencia' && s.unit_cost > 0);
   const avgG = ess.length ? ess.reduce((a, s) => a + perG(s), 0) / ess.length : 0;
   let wax = 0, deco = 0, decoCount = 0, cost = 0, missing = false, mold = 0, moldCount = 0;
+  const sinCosto = new Set(); // lo que lleva la vela pero no suma al costo
   for (const l of d.lines) {
     if (l.role === 'pieza') {
       const m = Rc.sheets.find(x => x.type === 'molde' && x.id === Number(l.sheet_id));
       const q = numT(l.qty);
-      if (!m) { if (q > 0) missing = true; continue; }
+      if (!m) { if (q > 0) { missing = true; sinCosto.add('pieza de molde'); } continue; }
+      if (q > 0 && rcCalc(m).sinCosto.length) sinCosto.add(m.name);
       moldCount += q; mold += q * m.calc.total_weight / m.calc.pieces; cost += q * m.calc.cost_per_piece;
       continue;
     }
@@ -363,6 +408,7 @@ function rcCalc(d) {
     const qty = numT(l.qty);
     if (l.role === 'cera') wax += qty;
     if (l.role === 'decoracion') { deco += qty * numT(l.weight_g); decoCount += qty; }
+    if (qty > 0 && !(s && s.unit_cost > 0)) sinCosto.add(s?.name || (l.name || '').trim() || (RC_ROLES[l.role] || RC_ROLES.otro).label.toLowerCase());
     if (!s) { if (qty > 0 && l.role !== 'otro') missing = true; continue; }
     cost += (l.role === 'decoracion' && s.unit === 'g' ? qty * numT(l.weight_g) : qty) * s.unit_cost;
   }
@@ -374,7 +420,8 @@ function rcCalc(d) {
     return { ...p, grams: g, s, cost: g * (s && s.unit_cost ? perG(s) : avgG) };
   }) : [];
   cost += parts.length ? parts.reduce((a, p) => a + p.cost, 0) : essG * avgG;
-  return { pieces, wax, essG, essMl: essG / density, parts, deco, decoCount, mold, moldCount, total: wax + essG + deco + mold, cost, perPiece: cost / pieces, missing };
+  if (essG > 0 && !avgG) sinCosto.add('esencia');
+  return { sinCosto: [...sinCosto], pieces, wax, essG, essMl: essG / density, parts, deco, decoCount, mold, moldCount, total: wax + essG + deco + mold, cost, perPiece: cost / pieces, missing };
 }
 
 function rcSummary() {
@@ -393,7 +440,15 @@ function rcSummary() {
     <div class="tl-res-title" style="margin-top:14px">Costo estimado</div>
     ${row(molde ? 'Por pieza' : 'Por vela', c.cost > 0 ? fmt(c.perPiece) : '—', 'sum')}
     ${molde ? row('La tanda completa', fmt(c.cost)) : ''}
+    ${d.price && c.cost > 0 ? (() => { const m = rcMoney(c, d.price); return `
+      <div class="tl-res-title" style="margin-top:14px">Vendiéndola a ${fmt(d.price)}</div>
+      ${m.commission ? row(`Comisión de cobro <small>${numT(Taller.settings.commission_pct)}%</small>`, '−' + fmt(m.commission)) : ''}
+      ${row('Ganas', `${fmt(m.profit)} · ${Math.round(m.margin * 100)}%`, m.tone)}
+      ${molde ? row('Por la tanda', fmt(m.profit * c.pieces)) : ''}
+      ${row('Precio mínimo para no perder', fmt(m.min))}
+      <small class="site-hint">Sin contar tu tiempo, envío ni impuestos. La comisión y el margen objetivo (${numT(Taller.settings.target_margin_pct)}%) se cambian en Costos por vela.</small>`; })() : ''}
     <small class="site-hint">${c.missing ? 'Hay líneas sin insumo del Taller: no suman al costo. ' : ''}Sale de lo que pagaste por cada insumo en Taller.${c.moldCount ? ' Las piezas de molde suman lo de su receta (cera, esencia, colorante…) y se descuentan al registrar la producción.' : ''}</small>`;
+  rcPriceInfo(c);
 }
 
 async function saveSheet() {

@@ -146,6 +146,7 @@ async function initSchema() {
       fragrance_supply_id INTEGER, fragrance_name TEXT, cost_total REAL DEFAULT 0, added_to_stock INTEGER DEFAULT 1,
       notes TEXT, user_id INTEGER, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
+    ALTER TABLE recipe_sheets ADD COLUMN IF NOT EXISTS price INTEGER DEFAULT 0; -- precio de venta en estudio (no cambia el del producto)
     ALTER TABLE productions ADD COLUMN IF NOT EXISTS blend_id INTEGER;
     ALTER TABLE productions ADD COLUMN IF NOT EXISTS blend_name TEXT;
     DELETE FROM order_items WHERE order_id NOT IN (SELECT id FROM orders);
