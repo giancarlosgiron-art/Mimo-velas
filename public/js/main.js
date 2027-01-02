@@ -56,7 +56,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   } catch (err) {
     errEl.textContent = err.message;
     errEl.style.display = 'block';
-    btn.textContent = 'Iniciar sesión →';
+    btn.textContent = 'Iniciar sesión';
     btn.disabled = false;
   }
 });

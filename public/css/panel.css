@@ -223,3 +223,4 @@ thead th { font-size: 0.85rem; color: var(--text-secondary); background: transpa
 }
 .dash-hero .dash-delta { color: #FFF; background: rgb(255 255 255 / 0.16); }
 @media (max-width: 768px) { .toast-container { right: 80px; left: 16px; } } /* deja libre el botón de Mimito */
+body:has(#auth-screen:not([style*="none"])) .mobile-nav { display: none; } /* sin sesión no hay barra */
