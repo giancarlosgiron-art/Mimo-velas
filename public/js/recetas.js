@@ -106,7 +106,6 @@ function openSheetModal(id, type, copyFrom) {
   };
   const d = SheetDraft;
   const prodOpts = Rc.products.map(p => `<option value="${p.id}" ${String(p.id) === String(d.product_id) ? 'selected' : ''}>${escT(p.name)}</option>`).join('');
-  const blendOpts = Rc.blends.map(b => `<option value="${b.id}" ${String(b.id) === String(d.blend_id) ? 'selected' : ''}>${b.favorite ? '★ ' : ''}${escT(b.name)}</option>`).join('');
   openTallerModal(d.id ? `Receta · ${d.name}` : copyFrom ? 'Copia de receta' : `Nueva receta de ${type === 'molde' ? 'molde' : 'vela'}`, `
     <div class="tl-recipe-editor">
       <div>
@@ -127,11 +126,12 @@ function openSheetModal(id, type, copyFrom) {
           ${type === 'vela' ? `<button class="btn btn-secondary btn-sm" onclick="SheetDraft.lines.push({role:'pieza',sheet_id:'',qty:1});rcLines()">🧩 + Pieza de molde</button>` : ''}
         </div>
         <div class="tl-fields" style="margin-top:16px">
-          <div class="form-group"><label class="form-label">Mezcla de aroma</label>
-            <select class="form-control" onchange="SheetDraft.blend_id=this.value;rcSummary()"><option value="">A elección (un solo aroma)</option>${blendOpts}</select></div>
+          <div class="form-group rc-aroma"><label class="form-label" for="sh-aroma">Aroma</label>
+            <select class="form-control" id="sh-aroma" onchange="comboPick(this.value)">${aromaOptions(d)}</select></div>
           <div class="form-group"><label class="form-label">% de esencia sobre la cera</label>
             <input class="form-control" type="number" step="any" min="0" value="${d.fragrance_pct}" oninput="SheetDraft.fragrance_pct=this.value;rcSummary()" /></div>
         </div>
+        <div id="sh-combo"></div>
         <div class="form-group"><label class="form-label">Pasos y notas</label>
           <textarea class="form-control" rows="3" placeholder="Ej: verter a 60 °C, crema batida con cera 62, decorar antes de que enfríe" oninput="SheetDraft.notes=this.value">${escT(d.notes)}</textarea></div>
         <div id="sh-sync"></div>
@@ -142,7 +142,135 @@ function openSheetModal(id, type, copyFrom) {
       <button class="btn btn-secondary" onclick="openSheetModal(null,null,Rc.sheets.find(s=>s.id===${d.id}))">Duplicar</button>` : ''}
     <button class="btn btn-secondary" onclick="closeModal('taller-modal')">Cancelar</button>
     <button class="btn btn-primary" onclick="saveSheet()">Guardar receta</button>`, true);
-  rcLines(); rcSyncRow();
+  rcLines(); rcSyncRow(); comboRender();
+}
+
+// ── Aroma de la receta: a elección, una mezcla guardada, una de Sin filtro o una combinación propia ──
+// Las combinaciones de la colección Sin filtro (las mismas de mimo-catalog/lib/sinFiltro.ts)
+const SIN_FILTRO_AROMAS = [
+  ['Para no volver con mi ex', ['Frutilla', 'Vainilla']],
+  ['Para que me escriba primero', ['Cherry', 'Frutos rojos']],
+  ['Para renunciar mentalmente', ['Sweet Coffee']],
+  ['Para recordar que soy el premio', ['Frutilla', 'Frutos rojos']],
+  ['Para atraer dinero y no problemas', ['Mandarina', 'Limón']],
+  ['Para no mandar a nadie a la mierda', ['Café', 'Vainilla']],
+  ['Para dejar de sobrepensar', ['Fresia', 'Menta']],
+  ['Para manifestar un sugar daddy', ['Mango', 'Maracuyá']],
+  ['Para soportar a la gente', ['Galleta', 'Almendra']],
+  ['Para cuando todo me importa un carajo', ['Chocolate', 'Vainilla']],
+  ['Para limpiar las malas vibras', ['Menta', 'Limón']],
+  ['Para tomar malas decisiones en paz', ['Sandía', 'Mandarina']],
+];
+
+function aromaOptions(d) {
+  const sel = d.combo ? 'mia' : String(d.blend_id || '');
+  const opt = (v, t) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`;
+  return opt('', 'A elección (un solo aroma)') + opt('mia', '＋ Crear mi combinación')
+    + (Rc.blends.length ? `<optgroup label="Tus mezclas">${Rc.blends.map(b => opt(String(b.id), (b.favorite ? '★ ' : '') + escT(b.name))).join('')}</optgroup>` : '')
+    + `<optgroup label="Sin filtro">${SIN_FILTRO_AROMAS.map(([frase, a], i) => opt('sf' + i, `${escT(comboName(a))} (${escT(frase)})`)).join('')}</optgroup>`;
+}
+
+const comboName = (aromas) => aromas.map((a, i) => i ? a.toLowerCase() : a).join(' + ');
+const comboParts = (c) => c.parts.map(p => ({ aroma: p.aroma.trim(), pct: numT(p.pct) })).filter(p => p.aroma && p.pct > 0);
+// Reparte 100% en partes iguales (con 3: 34, 33 y 33)
+function comboEven(parts) {
+  const base = Math.floor(100 / parts.length), sobra = 100 - base * parts.length;
+  parts.forEach((p, i) => { p.pct = base + (i < sobra ? 1 : 0); });
+}
+
+function comboPick(v) {
+  const d = SheetDraft;
+  d.combo = null; d.blend_id = '';
+  if (v === 'mia') d.combo = { name: '', parts: [{ aroma: '' }, { aroma: '' }] };
+  else if (v.startsWith('sf')) d.combo = { name: '', parts: SIN_FILTRO_AROMAS[v.slice(2)][1].map(aroma => ({ aroma })) };
+  else d.blend_id = v;
+  if (d.combo) { comboEven(d.combo.parts); document.getElementById('sh-aroma').value = 'mia'; }
+  comboRender(); rcSummary();
+}
+
+// Parte de una mezcla guardada para hacer otra, sin cambiar la original
+function comboFromBlend() {
+  const b = Rc.blends.find(x => String(x.id) === String(SheetDraft.blend_id));
+  if (!b) return;
+  SheetDraft.combo = { name: '', parts: b.parts.map(p => ({ ...p })) };
+  SheetDraft.blend_id = '';
+  document.getElementById('sh-aroma').value = 'mia';
+  comboRender(); rcSummary();
+}
+
+function comboRender() {
+  const d = SheetDraft, c = d.combo, el = document.getElementById('sh-combo');
+  if (!c) {
+    const b = Rc.blends.find(x => String(x.id) === String(d.blend_id));
+    el.innerHTML = b ? `<div class="rc-combo-ya"><span>${partsText(b.parts)}</span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="comboFromBlend()">Hacer otra a partir de esta</button></div>` : '';
+    return;
+  }
+  const names = [...new Set([...Rc.aromas.map(a => a.name), ...Taller.supplies.filter(s => s.kind === 'esencia').map(s => s.name.replace(/^esencia\s+/i, '')), ...SIN_FILTRO_AROMAS.flatMap(x => x[1])])];
+  el.innerHTML = `<div class="rc-combo">
+    <datalist id="co-aromas">${names.map(nm => `<option value="${escT(nm)}">`).join('')}</datalist>
+    <div class="form-label">Tu combinación</div>
+    ${c.parts.map((p, i) => `<div class="rc-part">
+      <input class="form-control" list="co-aromas" aria-label="Aroma ${i + 1}" value="${escT(p.aroma)}" placeholder="${i ? 'Ej: Chocolate' : 'Ej: Vainilla'}" oninput="SheetDraft.combo.parts[${i}].aroma=this.value;comboInfo()" />
+      <div class="rc-qty"><input class="form-control co-pct" type="number" step="any" min="0" max="100" aria-label="Porcentaje ${i + 1}" value="${p.pct}" oninput="comboPct(${i},this.value)" /><span>%</span></div>
+      <button type="button" class="btn btn-ghost btn-sm" aria-label="Quitar aroma" ${c.parts.length < 2 ? 'disabled' : ''} onclick="comboDel(${i})">✕</button>
+    </div>`).join('')}
+    <div class="rc-combo-pie">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="comboAdd()">+ Agregar aroma</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="comboEven(SheetDraft.combo.parts);comboRender();rcSummary()">Partes iguales</button>
+      <span id="co-sum" class="tl-tone"></span>
+    </div>
+    <div class="form-group" style="margin:12px 0 0"><label class="form-label" for="co-name">Nombre de la combinación (opcional)</label>
+      <input class="form-control" id="co-name" value="${escT(c.name)}" oninput="SheetDraft.combo.name=this.value" /></div>
+    <small class="site-hint">Al guardar la receta queda en Creación de aromas, para usarla en otras velas.</small>
+  </div>`;
+  comboInfo();
+}
+
+function comboAdd() { const p = SheetDraft.combo.parts; p.push({ aroma: '' }); comboEven(p); comboRender(); rcSummary(); }
+function comboDel(i) { const p = SheetDraft.combo.parts; p.splice(i, 1); comboEven(p); comboRender(); rcSummary(); }
+
+function comboPct(i, v) {
+  const parts = SheetDraft.combo.parts;
+  parts[i].pct = v;
+  // Con dos aromas, el otro se completa solo hasta 100
+  if (parts.length === 2 && v !== '') {
+    const o = 1 - i;
+    parts[o].pct = Math.max(0, Math.round((100 - numT(v)) * 10) / 10);
+    document.querySelectorAll('.co-pct')[o].value = parts[o].pct;
+  }
+  comboInfo();
+}
+
+const comboSum = (c) => Math.round(c.parts.reduce((a, p) => a + numT(p.pct), 0) * 10) / 10;
+function comboInfo() {
+  const c = SheetDraft.combo, sum = comboSum(c), el = document.getElementById('co-sum');
+  el.className = 'tl-tone ' + (sum === 100 ? 'tl-good' : 'tl-bad');
+  el.textContent = sum === 100 ? 'Suma 100%' : `Suma ${sum}%, debe ser 100%`;
+  document.getElementById('co-name').placeholder = comboName(c.parts.map(p => p.aroma.trim()).filter(Boolean)) || 'Ej: Vainilla + chocolate';
+  rcSummary();
+}
+
+// Revisa la combinación: devuelve el problema, o null si está lista
+function comboError(c) {
+  if (c.parts.some(p => !p.aroma.trim())) return 'Escribe cada aroma de la combinación o quita la línea vacía';
+  if (c.parts.some(p => !(numT(p.pct) > 0))) return 'Cada aroma necesita su porcentaje';
+  if (new Set(c.parts.map(p => normT(p.aroma))).size < c.parts.length) return 'Hay un aroma repetido en la combinación';
+  if (comboSum(c) !== 100) return `La combinación suma ${comboSum(c)}%: debe sumar 100%`;
+  return null;
+}
+
+// Guarda la combinación como mezcla. Si ya tienes una igual y no le pusiste otro nombre, usa esa
+async function comboSave(c) {
+  const parts = comboParts(c);
+  const firma = (ps) => ps.map(p => `${normT(p.aroma)}:${numT(p.pct)}`).sort().join('|');
+  const igual = Rc.blends.find(b => firma(b.parts) === firma(parts) && (!c.name.trim() || normT(b.name) === normT(c.name)));
+  if (igual) return igual.id;
+  let name = c.name.trim() || comboName(parts.map(p => p.aroma));
+  if (Rc.blends.some(b => normT(b.name) === normT(name))) name += ` (${parts.map(p => p.pct).join('/')})`;
+  const nueva = await API.createBlend({ name, description: '', parts, favorite: false });
+  Rc.blends.push(nueva);
+  return nueva.id;
 }
 
 // Si hay un solo insumo de ese tipo en el taller, se elige solo
@@ -239,7 +367,7 @@ function rcCalc(d) {
     cost += (l.role === 'decoracion' && s.unit === 'g' ? qty * numT(l.weight_g) : qty) * s.unit_cost;
   }
   const essG = wax * numT(d.fragrance_pct) / 100;
-  const blend = Rc.blends.find(b => String(b.id) === String(d.blend_id));
+  const blend = d.combo ? { parts: comboParts(d.combo) } : Rc.blends.find(b => String(b.id) === String(d.blend_id));
   const sum = blend ? blend.parts.reduce((a, p) => a + p.pct, 0) || 100 : 100;
   const parts = blend ? blend.parts.map(p => {
     const s = essenceFor(p.aroma); const g = essG * p.pct / sum;
@@ -272,13 +400,20 @@ async function saveSheet() {
   const d = SheetDraft;
   if (!d.name.trim()) return toast('Ponle nombre a la receta', 'warning');
   if (d.lines.some(l => l.role === 'pieza' && !l.sheet_id && numT(l.qty) > 0)) return toast('Elige qué molde es cada pieza', 'warning');
-  const data = { ...d, lines: d.lines.map(l => ({ ...l, qty: numT(l.qty), weight_g: numT(l.weight_g) })) };
+  const malo = d.combo && comboError(d.combo);
+  if (malo) return toast(malo, 'warning');
+  if (d.saving) return;
+  d.saving = true;
+  const { combo, saving, ...resto } = d;
+  const data = { ...resto, lines: d.lines.map(l => ({ ...l, qty: numT(l.qty), weight_g: numT(l.weight_g) })) };
   try {
+    if (combo) data.blend_id = await comboSave(combo);
     if (d.id) await API.updateSheet(d.id, data); else await API.createSheet(data);
     closeModal('taller-modal');
     toast(d.sync_cost && d.product_id ? 'Receta guardada y costo del producto actualizado' : 'Receta guardada');
     Rc.sheets = await API.sheets(); renderSheets();
   } catch (err) { toast(err.message, 'error'); }
+  finally { d.saving = false; }
 }
 
 async function deleteSheet(id) {
